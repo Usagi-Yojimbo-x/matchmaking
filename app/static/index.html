@@ -205,7 +205,7 @@
   .lim.open .lim-b { display: block; }
   .result.refused { grid-template-columns: 1fr; max-width: 680px; }
   .result.refused .left { border-right: 0; }
-  .pass-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+  .pass-hint { font-size: 12px; color: var(--muted); }
   .simcard { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .7) 0 14px, rgba(246, 238, 255, .7) 14px 28px); outline: 1.5px dashed #cdb3ee; outline-offset: -1.5px; }
 
   .hero > *, .row > *, .kpis > *, .result > * { min-width: 0; }  /* let grid columns shrink below their content width */
@@ -241,6 +241,7 @@
     .ask { padding: 16px 16px 20px; }
             .prompt { padding: 14px 12px 10px 14px; }
     .prompt textarea { font-size: 15px; }
+    .pass-hint { display: none !important; }  /* phones: the box's tooltip is enough */
     .result .left, .result .right { padding: 18px 0 0; }
     .result .right { overflow-x: auto; }
     .result h3 { font-size: 17px; }
@@ -340,6 +341,7 @@
         <div class="prompt-foot">
           <span class="chip course" id="dbChip" title="The database the answer comes from">▤ <span id="dbText">matchmaking.db · Course data</span></span>
           <label class="chip lock" id="passChip" style="display:none" title="Unlocks AI-written explanations">🔒 <input id="pass" type="password" placeholder="Passcode" autocomplete="off"></label>
+          <span class="pass-hint" id="passHint" style="display:none">Unlocks AI-written explanations. The numbers stay the same.</span>
           <span class="chip ok" id="verified" style="display:none" title="AI answers unlocked for this browser tab">✓ Verified</span>
           <button class="send" id="askBtn" aria-label="Ask">↑</button>
         </div>
@@ -635,7 +637,6 @@ function renderAnswer(r) {
       <div class="chartbox"><canvas id="cAnswer"></canvas></div>
       ${table}
       <details><summary>Show the SQL that produced this</summary><pre>${esc(r.sql)}</pre></details>
-      ${r.note ? `<p class="pass-note">🔒 ${esc(r.note)}</p>` : ""}
     </div>`;
   if (r.chart.type === "line") {
     const opts = lineOptions(r.chart.x_label);
@@ -675,7 +676,7 @@ let passcode = "";  // kept only in this browser tab (sessionStorage), never in 
 function setVerified(code) {
   passcode = code;
   sessionStorage.setItem("mm_pass", code);
-  $("passChip").style.display = "none";
+  $("passChip").style.display = $("passHint").style.display = "none";
   $("verified").style.display = "";
 }
 async function verify(code) {
@@ -778,7 +779,7 @@ fetch("/api/health").then((r) => r.json()).then(async (h) => {
   const saved = sessionStorage.getItem("mm_pass");
   if (saved && (await verify(saved)) === "ok") return setVerified(saved);
   sessionStorage.removeItem("mm_pass");
-  $("passChip").style.display = "";
+  $("passChip").style.display = $("passHint").style.display = "";
 });
 loadDashboard();
 // Redraw when the screen crosses the phone breakpoint (e.g. rotating a tablet), since some chart settings depend on it.
