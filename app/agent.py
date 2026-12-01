@@ -106,20 +106,27 @@ def explain(question: str, result: dict, allow_ai: bool) -> tuple[str, str]:
         return result["template"], "template"
 
     source = ("SIMULATED demonstration data, not real company records"
-              if result["source"] == "simulated" else "synthetic course dataset of married couples")
+              if result["source"] == "simulated" else
+              "the actual course dataset of married couples (real course data, NOT simulated)")
     facts = "\n".join(f"- {f}" for f in result["facts"])
+    # The limits computed in code go to the model too, so its recommendation cannot ignore them.
+    limits = "\n".join(f"- {w}" for w in result["warnings"])
     try:
         _spend()
         resp = client.chat.completions.create(
-            model=MODEL, max_tokens=180, temperature=0.2,
+            model=MODEL, max_tokens=200, temperature=0.2,
             messages=[
                 {"role": "system", "content":
                  "You are an MIS analyst advising the CEO of a matchmaking firm. Use ONLY the facts given; "
                  "never invent numbers. Write 3 short sentences in plain English: (1) the answer with the key "
-                 "number, (2) one concrete business recommendation, (3) one caveat about the evidence. "
-                 "If the data is simulated, say so in the first sentence."},
+                 "number, (2) one concrete business recommendation, (3) one caveat taken from the limits. "
+                 "Rules: call the data 'simulated' only if the data source says SIMULATED. "
+                 "'In the age band' means husband aged 39 or under AND wife aged 36 or under; always state both limits. "
+                 "If a pattern holds only for one group (for example in-band couples), say so in the recommendation. "
+                 "Never recommend targeting a group the facts show doing worse."},
                 {"role": "user", "content":
-                 f"CEO question: {question[:300]}\nAnalysis: {result['title']}\nData source: {source}\nFacts:\n{facts}"},
+                 f"CEO question: {question[:300]}\nAnalysis: {result['title']}\nData source: {source}\n"
+                 f"Facts:\n{facts}\nLimits:\n{limits}"},
             ],
         )
         text = resp.choices[0].message.content.strip()
