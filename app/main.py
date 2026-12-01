@@ -3,14 +3,17 @@
 GET  /                -> static/index.html (the dashboard)
 GET  /api/dashboard   -> metrics and charts, filtered by religion and dating length
 POST /api/ask         -> the agent: question in, analysis + explanation out
+POST /api/verify      -> checks the passcode (wrong guesses are rate-limited per visitor)
 
 Run locally:  uvicorn app.main:app --reload --port 7860
 """
 
+import hmac
 import os
+import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -23,6 +26,34 @@ PASSCODE = os.getenv("APP_PASSCODE", "")  # if set, AI answers need this code
 
 app = FastAPI(title="Matchmaking Decision Support")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+# Wrong-passcode guesses per visitor, so nobody can script through every combination.
+MAX_FAILS, FAIL_WINDOW = 8, 15 * 60  # 8 wrong tries per 15 minutes
+_fails: dict[str, list[float]] = {}
+
+
+def _visitor(request: Request) -> str:
+    # Render sits behind a proxy, so the real visitor address is the first one in X-Forwarded-For.
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
+def passcode_ok(code: str, request: Request) -> bool:
+    """True if no passcode is set or the code matches. Empty codes are not counted as guesses."""
+    if not PASSCODE:
+        return True
+    if not code:
+        return False
+    who, now = _visitor(request), time.time()
+    recent = [t for t in _fails.get(who, []) if now - t < FAIL_WINDOW]
+    if len(recent) >= MAX_FAILS:
+        raise HTTPException(429, "Too many wrong passcodes. Try again in 15 minutes.")
+    if hmac.compare_digest(code.encode(), PASSCODE.encode()):
+        _fails.pop(who, None)
+        return True
+    _fails[who] = recent + [now]
+    return False
 
 
 @app.get("/")
@@ -43,14 +74,23 @@ def get_dashboard(religion: str = "All", dating: str = "All"):
     return dashboard(religion, dating)
 
 
+class Verify(BaseModel):
+    passcode: str = Field(max_length=100)
+
+
+@app.post("/api/verify")
+def verify(body: Verify, request: Request):
+    return {"verified": passcode_ok(body.passcode, request)}
+
+
 class Ask(BaseModel):
     question: str = Field(min_length=3, max_length=300)
-    passcode: str = ""
+    passcode: str = Field("", max_length=100)
 
 
 @app.post("/api/ask")
-def ask(body: Ask):
-    allow_ai = (not PASSCODE) or body.passcode == PASSCODE
+def ask(body: Ask, request: Request):
+    allow_ai = passcode_ok(body.passcode, request)
     limits = agent.limits_for(body.question)
     refused = agent.blocked(body.question)
     intent = None if refused else agent.route(body.question, allow_ai)

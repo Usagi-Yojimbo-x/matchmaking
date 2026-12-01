@@ -127,6 +127,10 @@
   .askbar { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; border-radius: 999px; padding: 6px 6px 6px 18px; box-shadow: 0 8px 20px rgba(20, 60, 140, .12); z-index: 1; }
   .askbar input { flex: 1; border: 0; outline: none; font: inherit; font-size: 14px; background: transparent; min-width: 0; }
   .askbar input.pass { flex: 0 0 90px; border-left: 1px solid var(--line); padding-left: 10px; font-size: 12.5px; }
+  .askbar input.pass.bad { color: #d9483b; }
+  .askbar input.pass.bad::placeholder { color: #d9483b; }
+  .verified { display: none; flex: none; font-size: 12px; font-weight: 700; color: var(--green); background: #dcf5e9; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+  .verified.show { display: inline-flex; }
   .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; font-size: 17px; cursor: pointer; flex: none; }
   .send:disabled { opacity: .5; cursor: progress; }
 
@@ -293,7 +297,8 @@
       <div class="meta">Prepared SQL · Course data · Simulated channels flagged</div>
       <div class="askbar">
         <input id="q" maxlength="300" placeholder="How can I help today?">
-        <input id="pass" class="pass" type="password" placeholder="Passcode" style="display:none">
+        <input id="pass" class="pass" type="password" placeholder="Passcode" autocomplete="off" style="display:none">
+        <span class="verified" id="verified" title="AI answers unlocked for this browser tab">✓ Verified</span>
         <button class="send" id="askBtn" aria-label="Ask">↑</button>
       </div>
     </div>
@@ -614,16 +619,51 @@ function renderAnswer(r) {
   });
 }
 
-async function ask(question) {
+// ---------------------------------------------------------------- passcode
+
+let passcode = "";  // kept only in this browser tab (sessionStorage), never in the page source
+function setVerified(code) {
+  passcode = code;
+  sessionStorage.setItem("mm_pass", code);
+  $("pass").style.display = "none";
+  $("verified").classList.add("show");
+}
+async function verify(code) {
+  const res = await fetch("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: code }) });
+  if (res.status === 429) return "locked";
+  return (await res.json()).verified ? "ok" : "wrong";
+}
+async function tryPasscode() {
+  const box = $("pass"), code = box.value.trim();
+  if (!code) return;
+  const r = await verify(code);
+  if (r === "ok") return setVerified(code);
+  box.value = "";
+  box.classList.add("bad");
+  box.placeholder = r === "locked" ? "Wait 15 min" : "Wrong code";
+}
+
+// ---------------------------------------------------------------- asking
+
+// The answer appears right under the box the question came from (top search bar or the agent card).
+function placeAnswer(from) {
+  const card = $("answerCard");
+  if (from === "top") document.querySelector(".topbar").after(card);
+  else $("matching").after(card);
+}
+
+async function ask(question, from = "agent") {
   if (!question || question.trim().length < 3) return;
-  $("q").value = question;
+  if ($("pass").style.display !== "none" && $("pass").value.trim()) await tryPasscode();
+  if (from === "agent") $("q").value = question;
   $("askBtn").disabled = true;
+  placeAnswer(from);
   $("answerCard").classList.add("show");
   $("result").innerHTML = '<div class="empty"><span class="spinner"></span>Running the analysis…</div>';
   $("answerCard").scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, passcode: $("pass").value }) });
+      body: JSON.stringify({ question, passcode }) });
     if (!res.ok) throw new Error("The server returned an error (" + res.status + ").");
     renderAnswer(await res.json());
   } catch (e) {
@@ -644,9 +684,17 @@ document.querySelectorAll(".nav a").forEach((a) => a.addEventListener("click", (
 }));
 $("askBtn").onclick = () => ask($("q").value);
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("q").value); });
-$("topAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("topAsk").value); });
+$("topAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("topAsk").value, "top"); });
+$("pass").addEventListener("keydown", (e) => { if (e.key === "Enter") tryPasscode(); });
+$("pass").addEventListener("input", () => { $("pass").classList.remove("bad"); $("pass").placeholder = "Passcode"; });
 document.querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => ask(b.textContent)));
-fetch("/api/health").then((r) => r.json()).then((h) => { if (h.passcode_required) $("pass").style.display = ""; });
+fetch("/api/health").then((r) => r.json()).then(async (h) => {
+  if (!h.passcode_required) return;
+  const saved = sessionStorage.getItem("mm_pass");
+  if (saved && (await verify(saved)) === "ok") return setVerified(saved);
+  sessionStorage.removeItem("mm_pass");
+  $("pass").style.display = "";
+});
 loadDashboard();
 // Redraw when the screen crosses the phone breakpoint (e.g. rotating a tablet), since some chart settings depend on it.
 window.matchMedia("(max-width: 700px)").addEventListener("change", loadDashboard);
