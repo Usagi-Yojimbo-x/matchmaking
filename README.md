@@ -1,19 +1,11 @@
----
-title: Matchmaking CEO Dashboard
-emoji: 💍
-colorFrom: blue
-colorTo: purple
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: PBL 2 decision-support dashboard and data agent
----
+# Matchmaking: Decision-Support Dashboard and Data Agent (PBL #2)
 
-# Matchmaking CEO Dashboard and Data Agent (PBL #2)
+**Live:** https://matchmaking-ceo.onrender.com (free tier: the first visit after ~15 idle minutes takes about a minute to wake up)
 
-A small decision-support tool for the matchmaking firm's CEO. It has a dashboard
-with metrics, charts and filters, and an agent that answers questions in plain
-English by running prepared SQL analyses on the data.
+A small decision-support tool for a matchmaking firm's management. It has a
+dashboard with metrics, charts and filters, and an agent that answers questions
+in plain English by running prepared SQL analyses on the data. Works on desktop
+and phone screens.
 
 ## What's inside
 
@@ -23,23 +15,24 @@ English by running prepared SQL analyses on the data.
 | `app/analyses.py` | The SQL analyses, plus warnings worked out in code (synthetic data, selection bias, small samples, correlation) |
 | `app/agent.py` | Matches a question to an analysis and asks the OpenAI model to explain only those numbers. Falls back to a fixed template when no key is set |
 | `app/main.py` | FastAPI server: `/`, `/api/dashboard`, `/api/ask`, `/api/health` |
-| `app/static/index.html` | The dashboard page (Chart.js) |
+| `app/static/index.html` | The dashboard page (Chart.js), with a phone layout below 700 px |
 | `Dockerfile` | Recipe for building the app image (explained below) |
+| `figures/` | Static report charts made with figed (not part of the app image) |
 
 ### Real vs simulated data
 - **Course data:** `couples`, the 4,051 couples from HW#1. The file's own notes say it is synthetic classroom data.
 - **Simulated:** `sim_channels` and `sim_members`, invented with a fixed random seed because the firm never recorded acquisition channels. Every simulated chart and answer is labeled in purple.
 
-## Run it
+## Run it on your computer
 
-### Option A: Docker (same as Hugging Face)
+### Option A: Docker (same as the live site)
 ```bash
-docker build -t matchmaking-ceo .
-docker run --rm -p 7860:7860 --env-file .env matchmaking-ceo
+docker build -t matchmaking .
+docker run --rm -p 7860:7860 --env-file .env matchmaking
 # open http://localhost:7860
 ```
-Copy `.env.example` to `.env` and add your key first. Without a key, the app
-still works and gives template answers.
+Copy `.env.example` to `.env` and add your key first. Without a key (or without
+`--env-file .env`), the app still works and gives template answers.
 
 ### Option B: plain Python
 ```bash
@@ -49,18 +42,30 @@ python build_db.py
 uvicorn app.main:app --reload --port 7860
 ```
 
+## Deploy (Render)
+
+The live site runs on [Render](https://render.com)'s free tier, built from this
+GitHub repo with the same `Dockerfile`.
+
+- **First setup:** Render → New → Web Service → pick this repo → Runtime **Docker**, Instance **Free**, Health Check Path `/api/health`.
+- **Updates:** `git push` to `main`. Render rebuilds the image and swaps in the new container by itself. Build and run logs are in the service's **Logs** tab.
+- **Secrets:** add them in Render → **Environment**, never in the code. Set `APP_PASSCODE` *before* `OPENAI_API_KEY`, because the site is public.
+- **Port:** Render passes the port in the `PORT` environment variable. The Dockerfile's `CMD` uses `${PORT:-7860}`, so it also runs on 7860 locally.
+
+(The first plan was a Hugging Face Space, but Docker Spaces there now need a paid PRO account.)
+
 ## Settings (environment variables)
 
 | Variable | Purpose |
 |---|---|
-| `OPENAI_API_KEY` | Your course key. Put it in Hugging Face **Settings → Secrets**, never in code |
+| `OPENAI_API_KEY` | Your course key. Put it in Render → Environment (or your local `.env`), never in code |
 | `OPENAI_MODEL` | Default `gpt-4o-mini` |
 | `APP_PASSCODE` | If set, AI-written answers need this code; others get the template answer (protects your $10) |
-| `MAX_AI_CALLS_PER_DAY` | Daily cap on model calls, default 60 |
+| `MAX_AI_CALLS_PER_DAY` | Daily cap on model calls, default 60. Resets when the container restarts |
 
 ## Docker in 5 ideas
-1. **Image vs container.** The `Dockerfile` is a recipe. `docker build` turns it into an *image* (a frozen snapshot of Linux, Python, the libraries and the app). `docker run` starts a *container*, a running copy of that image.
+1. **Image vs container.** The `Dockerfile` is a recipe. `docker build` turns it into an *image* (a frozen snapshot of Linux, Python, the libraries and the app). `docker run` starts a *container*, a running copy of that image. Deleting a container (`docker rm`) throws away anything written inside it, so the database is baked into the image instead.
 2. **`FROM python:3.12-slim`.** Starts from an official image that already has Python, so you don't install it yourself.
 3. **Layers and caching.** Each line is a layer. `requirements.txt` is copied and installed *before* the code, so changing the code doesn't reinstall every library.
-4. **Build time vs run time.** `RUN python build_db.py` happens once while the image is built, so the database is baked in. `CMD` runs each time a container starts.
-5. **Ports.** The app listens on 7860 inside the container. `-p 7860:7860` connects your Mac's port 7860 to it. Hugging Face expects 7860 (`app_port` above).
+4. **Build time vs run time.** `RUN python build_db.py` happens once while the image is built. `CMD` runs each time a container starts. Settings and secrets arrive at run time as environment variables (`-e`, `--env-file`, or the host's settings page), so the same image works everywhere and never contains your key.
+5. **Ports.** The app listens on port 7860 inside the container (or whatever `PORT` says). `-p 7860:7860` connects your computer's port 7860 to it.

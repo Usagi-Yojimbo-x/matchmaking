@@ -1,6 +1,6 @@
 """FastAPI server: serves the dashboard page and two JSON endpoints.
 
-GET  /                -> static/index.html (the CEO dashboard)
+GET  /                -> static/index.html (the dashboard)
 GET  /api/dashboard   -> metrics and charts, filtered by religion and dating length
 POST /api/ask         -> the agent: question in, analysis + explanation out
 
@@ -21,7 +21,7 @@ from .analyses import ANALYSES, DATING, RELIGIONS, dashboard
 STATIC = Path(__file__).resolve().parent / "static"
 PASSCODE = os.getenv("APP_PASSCODE", "")  # if set, AI answers need this code
 
-app = FastAPI(title="Matchmaking CEO Decision Support")
+app = FastAPI(title="Matchmaking Decision Support")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

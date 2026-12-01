@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matchmaking CEO Dashboard</title>
+<title>Matchmaking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -162,13 +162,46 @@
   .note strong { color: var(--warn-ink); }
   .simcard { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .7) 0 14px, rgba(246, 238, 255, .7) 14px 28px); outline: 1.5px dashed #cdb3ee; outline-offset: -1.5px; }
 
+  .hero > *, .row > *, .kpis > *, .result > * { min-width: 0; }  /* let grid columns shrink below their content width */
   footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 36px; }
   @media (max-width: 1100px) {
     .hero, .row.three, .row.two, .result { grid-template-columns: 1fr; }
     .result .left { border-right: 0; border-bottom: 1px solid var(--line); }
     .search { display: none; }
   }
-  @media (max-width: 700px) { .kpis { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+  /* ---------- phones ---------- */
+  @media (max-width: 700px) {
+    .wrap { padding: 14px 14px 40px; }
+    .topbar { flex-wrap: wrap; gap: 12px; }
+    .logo { width: 40px; height: 40px; padding: 9px; border-radius: 12px; }
+    .nav { order: 3; width: 100%; margin: 0 -14px; padding: 0 14px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav a { flex: none; padding: 9px 15px; font-size: 13px; }
+    .hero { margin-top: 18px; gap: 22px; }
+    h1 { font-size: 34px; margin-bottom: 12px; }
+    .status { margin: 14px 0 18px; }
+    .filter { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .filter label { width: auto; }
+    .seg button { padding: 7px 12px; }
+    .sources { flex-wrap: wrap; gap: 8px 16px; }
+    .kpis { grid-template-columns: 1fr; gap: 14px; }
+    .kpi { min-height: 0; padding: 18px; }
+    .kpi .viz { margin-top: 16px; }
+    .kpi .viz svg { max-height: 120px; }
+    .row { gap: 16px; margin-top: 16px; }
+    .card { padding: 18px 16px; }
+    .card-head { flex-wrap: wrap; }
+    .float { text-align: left; }
+    .chartbox { height: 250px; }
+    .stats { gap: 20px; }
+    .agent { padding: 22px 16px 16px; }
+    .agent h2 { font-size: 26px; }
+    .askbar input.pass { flex-basis: 76px; }
+    .result .left, .result .right { padding: 18px 16px; }
+    .result .right { overflow-x: auto; }
+    .result h3 { font-size: 17px; }
+    .answer { font-size: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -188,7 +221,7 @@
 
   <section class="hero" id="top">
     <div>
-      <h1><span id="greet">Good morning</span>, CEO</h1>
+      <h1 id="greet">Good morning</h1>
       <div class="pills">
         <span class="pill">◷ Built on HW#1 and PBL #1</span>
         <a class="pill dark" href="#agent">Ask the agent</a>
@@ -277,7 +310,7 @@
       <div class="chartbox" style="height:240px"><canvas id="cChannel"></canvas></div>
     </div>
     <div class="card glass" id="limits">
-      <div class="card-head"><div><h3>Data limits the CEO should know</h3><p class="sub">Read every number on this page with these in mind</p></div></div>
+      <div class="card-head"><div><h3>Data limits to keep in mind</h3><p class="sub">Read every number on this page with these in mind</p></div></div>
       <div class="notes">
         <div class="note"><span class="i">!</span><div><strong>Synthetic course data.</strong> The dataset's own notes call it synthetic classroom data. Rates show patterns, not real-world estimates.</div></div>
         <div class="note"><span class="i">!</span><div><strong>Only married couples.</strong> People introduced who never married are missing, so the introduction-to-marriage rate is unknown.</div></div>
@@ -299,6 +332,7 @@ const SOFT_BLUE = "#d3dbff", SOFT_SIM = "#e6d2fb", GREY = "#b9b7c4";
 // The same three gradients as the KPI cards (light -> mid -> dark).
 const CARD = { green: ["#5fd39a", "#1f9a64", "#137a4d"], purple: ["#c36bff", "#8f2ee8", "#6a18c4"], blue: ["#6f8cff", "#3c4ff0", "#2733c9"] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mobile = () => window.matchMedia("(max-width: 700px)").matches;
 const fmt = (n) => (n == null ? "–" : Number(n).toLocaleString());
 const TOTAL = 4051;
 const state = { religion: "All", dating: "All" };
@@ -407,15 +441,20 @@ const cutoffs = {
   id: "cutoffs",
   afterDatasetsDraw(chart, _args, opts) {
     const { ctx, chartArea: a, scales: { x } } = chart, labels = chart.data.labels;
+    let prevRight = -Infinity, lift = 0;
     (opts.lines || []).forEach((ln) => {
       const i = labels.indexOf(ln.after);
       if (i < 0 || i >= labels.length - 1) return;
       const px = (x.getPixelForValue(i) + x.getPixelForValue(i + 1)) / 2;
       ctx.save();
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      const w = ctx.measureText(ln.text).width;
+      lift = px - w / 2 < prevRight + 4 ? lift + 13 : 0;  // stack labels that would overlap (narrow screens)
+      prevRight = px + w / 2;
       ctx.strokeStyle = ln.color; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(px, a.top - 4); ctx.lineTo(px, a.bottom); ctx.stroke();
       ctx.setLineDash([]); ctx.fillStyle = ln.color; ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(ln.text, px, a.top - 8);
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(ln.text, px, a.top - 8 - lift);
       ctx.restore();
     });
   },
@@ -475,9 +514,9 @@ async function loadDashboard() {
   draw("cAge", {
     type: "line",
     data: { labels: ages, datasets: [ageLine("Wife", d.by_wife_age, CARD.purple, "circle"), ageLine("Husband", d.by_husband_age, CARD.blue, "rectRot")] },
-    options: { ...ageOpts, layout: { padding: { top: 26 } },
+    options: { ...ageOpts, layout: { padding: { top: mobile() ? 40 : 26 } },
       plugins: { ...ageOpts.plugins, cutoffs: { lines: [{ after: 36, color: C.wife, text: "wife ≤ 36" }, { after: 39, color: C.husband, text: "husband ≤ 39" }] } },
-      scales: { ...ageOpts.scales, x: { ...ageOpts.scales.x, ticks: { ...ageOpts.scales.x.ticks, autoSkip: false } } } },
+      scales: { ...ageOpts.scales, x: { ...ageOpts.scales.x, ticks: { ...ageOpts.scales.x.ticks, autoSkip: mobile() } } } },
     plugins: [cutoffs],
   });
 
@@ -508,7 +547,7 @@ async function loadDashboard() {
       indexAxis: "y", maintainAspectRatio: false, layout: { padding: { right: 70 } },
       plugins: { legend: { display: false }, valueLabels: { suffix: "k won" },
         tooltip: { callbacks: { label: (c) => ` ${c.raw}k won each · ${ch[c.dataIndex].women_in_band} in-band women from ${ch[c.dataIndex].signups} sign-ups` } } },
-      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink, font: { size: 13, weight: 600 } }, afterFit: (sc) => { sc.width = 170; } } },
+      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink, font: { size: mobile() ? 11 : 13, weight: 600 } }, afterFit: (sc) => { sc.width = mobile() ? 142 : 170; } } },
     },
     plugins: [valueLabels],
   });
@@ -557,14 +596,19 @@ function renderAnswer(r) {
   }
   const pct = r.chart.unit === "%", vals = r.chart.values;
   const best = r.intent === "channel" ? Math.min(...vals) : Math.max(...vals);
-  const main = cardGrad(sim ? CARD.purple : CARD.blue, false), soft = sim ? SOFT_SIM : SOFT_BLUE;
+  const flat = mobile() && vals.length > 2;  // on phones, lay bars sideways so long labels don't collide
+  const main = cardGrad(sim ? CARD.purple : CARD.blue, flat), soft = sim ? SOFT_SIM : SOFT_BLUE;
+  const valueAxis = { display: false, beginAtZero: true, max: pct ? 100 : undefined };
+  const labelAxis = { ...plainX, ticks: { color: C.ink, maxRotation: 0, autoSkip: false, font: { size: flat ? 11 : 12 } } };
+  if (flat) { $("cAnswer").parentElement.style.height = Math.max(200, vals.length * 46) + "px"; }
   draw("cAnswer", {
     type: "bar",
-    data: { labels: r.chart.labels.map(wrap), datasets: [{ data: vals, backgroundColor: (c) => (vals[c.dataIndex] === best ? main(c) : soft), borderRadius: 10, maxBarThickness: 48 }] },
+    data: { labels: r.chart.labels.map(wrap), datasets: [{ data: vals, backgroundColor: (c) => (vals[c.dataIndex] === best ? main(c) : soft), borderRadius: flat ? 999 : 10, maxBarThickness: flat ? 22 : 48 }] },
     options: {
-      maintainAspectRatio: false, layout: { padding: { top: 22 } },
+      indexAxis: flat ? "y" : "x",
+      maintainAspectRatio: false, layout: { padding: flat ? { right: 48 } : { top: 22 } },
       plugins: { legend: { display: false }, tooltip: { enabled: false }, valueLabels: { suffix: pct ? "%" : r.chart.unit === "thousand won" ? "k" : "" } },
-      scales: { y: { display: false, beginAtZero: true, max: pct ? 100 : undefined }, x: { ...plainX, ticks: { color: C.ink, maxRotation: 0, autoSkip: false } } },
+      scales: flat ? { x: valueAxis, y: labelAxis } : { y: valueAxis, x: labelAxis },
     },
     plugins: [valueLabels],
   });
@@ -604,6 +648,8 @@ $("topAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("t
 document.querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => ask(b.textContent)));
 fetch("/api/health").then((r) => r.json()).then((h) => { if (h.passcode_required) $("pass").style.display = ""; });
 loadDashboard();
+// Redraw when the screen crosses the phone breakpoint (e.g. rotating a tablet), since some chart settings depend on it.
+window.matchMedia("(max-width: 700px)").addEventListener("change", loadDashboard);
 const preset = new URLSearchParams(location.search).get("ask");  // e.g. /?ask=... for demos
 if (preset) ask(preset);
 </script>
