@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchmaking CEO Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #14161c; --ink-2: #474b55; --muted: #8b8f99; --line: rgba(20, 22, 28, .07);
+    --glass: rgba(255, 255, 255, .62); --glass-line: rgba(255, 255, 255, .85);
+    --green: #1f9a64; --purple: #8f2ee8; --blue: #3c4ff0; --wife: #8f2ee8; --husband: #3c4ff0;
+    --sim: #8f2ee8; --sim-soft: #f1e8fc; --warn-bg: rgba(255, 246, 228, .85); --warn-ink: #7a5310;
+    --shadow: 0 2px 6px rgba(30, 30, 60, .04), 0 18px 40px rgba(60, 50, 120, .07);
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    font: 14px/1.55 "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(900px 600px at 0% 0%, #d6f5e5 0%, transparent 60%),
+      radial-gradient(800px 700px at 100% 10%, #ebe1ff 0%, transparent 60%),
+      radial-gradient(900px 700px at 60% 100%, #fde3ef 0%, transparent 60%),
+      #f4f3f8;
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 22px 32px 56px; }
+  .glass { background: var(--glass); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+           border: 1px solid var(--glass-line); border-radius: 28px; box-shadow: var(--shadow); }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+
+  /* ---------- top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 16px; }
+  .logo { width: 46px; height: 46px; border-radius: 14px; background: var(--ink); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px; flex: none; }
+  .logo i { border-radius: 4px; background: #fff; }
+  .logo i:nth-child(2) { background: #3ddc97; }
+  .nav { display: flex; gap: 8px; margin: 0 auto; flex-wrap: wrap; }
+  .nav a { text-decoration: none; color: var(--ink); font-weight: 600; font-size: 13.5px; padding: 10px 18px; border-radius: 999px;
+           background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-line); box-shadow: 0 1px 3px rgba(0, 0, 0, .04); }
+  .nav a::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); margin: 0 8px 2px 0; }
+  .nav a.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .nav a.on::before { background: #fff; }
+  .search { display: flex; align-items: center; gap: 8px; width: 260px; padding: 10px 16px; border-radius: 999px; background: rgba(255, 255, 255, .75); border: 1px solid var(--glass-line); }
+  .search input { border: 0; background: transparent; font: inherit; font-size: 13.5px; outline: none; width: 100%; color: var(--ink); }
+  .search kbd { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 5fr 7fr; gap: 28px; margin-top: 34px; align-items: start; }
+  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -.035em; margin: 6px 0 16px; font-weight: 700; }
+  .pills { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 13px;
+          background: rgba(255, 255, 255, .8); border: 1px solid var(--glass-line); color: var(--ink); text-decoration: none; }
+  .pill.dark { background: var(--ink); color: #fff; border-color: var(--ink); cursor: pointer; }
+  .status { margin: 18px 0 22px; color: var(--ink-2); font-size: 13.5px; }
+  .status b { color: var(--ink); font-weight: 600; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 8px; box-shadow: 0 0 0 4px rgba(34, 160, 107, .15); }
+  .filters { display: grid; gap: 12px; }
+  .filter { display: flex; align-items: center; gap: 12px; }
+  .filter label { width: 104px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-line); }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); background: transparent; border: 0; padding: 7px 15px; border-radius: 999px; cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .sources { display: flex; gap: 16px; margin-top: 18px; font-size: 12.5px; color: var(--ink-2); }
+  .sources span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .sources .c::before { background: var(--blue); }
+  .sources .s::before { background: repeating-linear-gradient(135deg, var(--sim) 0 2px, #e3d2f8 2px 4px); }
+
+  /* ---------- KPI cards ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .kpi { position: relative; overflow: hidden; border-radius: 28px; padding: 20px 20px 18px; color: #fff; min-height: 290px; display: flex; flex-direction: column;
+         box-shadow: 0 20px 40px rgba(60, 40, 140, .18); }
+  .kpi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255, 255, 255, .28), transparent 45%); pointer-events: none; }
+  .kpi.green { background: linear-gradient(160deg, #5fd39a 0%, #1f9a64 55%, #137a4d 100%); }
+  .kpi.purple { background: linear-gradient(160deg, #c36bff 0%, #8f2ee8 55%, #6a18c4 100%); }
+  .kpi.blue { background: linear-gradient(160deg, #6f8cff 0%, #3c4ff0 55%, #2733c9 100%); }
+  .kpi .head { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; opacity: .95; }
+  .kpi .ic { width: 30px; height: 30px; border-radius: 10px; background: rgba(255, 255, 255, .22); display: grid; place-items: center; font-size: 14px; }
+  .kpi .big { font-family: var(--mono); font-size: 38px; font-weight: 700; letter-spacing: -.03em; margin: 14px 0 8px; line-height: 1; }
+  .kpi .big small { font-size: 18px; opacity: .8; }
+  .kpi .chip { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .3); }
+  .kpi .viz { margin-top: auto; position: relative; z-index: 1; }
+  .kpi .viz svg { display: block; width: 100%; height: auto; max-height: 104px; }
+  .kpi .cap { font-size: 11.5px; opacity: .8; margin-top: 6px; }
+
+  /* ---------- content cards ---------- */
+  .row { display: grid; gap: 20px; margin-top: 22px; }
+  .row.three { grid-template-columns: 1.15fr 1fr .9fr; }
+  .row.two { grid-template-columns: 1.15fr 1fr; }
+  .card { padding: 24px 26px; position: relative; }
+  .card h3 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+  .card .sub { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .float { background: #fff; border-radius: 16px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(40, 40, 80, .08); flex: none; text-align: right; }
+  .float .num { font-size: 20px; font-weight: 700; display: block; line-height: 1.2; }
+  .float span { font-size: 11.5px; color: var(--muted); }
+  .stats { display: flex; gap: 28px; margin-bottom: 12px; }
+  .stat .delta { font-size: 12px; font-weight: 700; }
+  .stat .delta.g { color: var(--green); } .stat .delta.r { color: #d9483b; }
+  .stat .num { font-size: 26px; font-weight: 700; display: block; line-height: 1.25; }
+  .stat .lab { font-size: 12px; color: var(--muted); }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .legend span { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .8); border: 1px solid var(--glass-line); }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .chartbox { position: relative; height: 300px; }
+  .takeaway { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 13px; color: var(--ink-2); }
+  .takeaway b { color: var(--ink); }
+
+  /* ---------- agent card ---------- */
+  .agent { border-radius: 28px; padding: 26px 24px 20px; color: var(--ink); display: flex; flex-direction: column; align-items: center; text-align: center;
+           background: linear-gradient(170deg, #3d7bff 0%, #6fb7ff 30%, #a7e8d8 70%, #c9f3d9 100%); box-shadow: 0 20px 44px rgba(40, 100, 200, .2); position: relative; overflow: hidden; }
+  .agent::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 40%); pointer-events: none; }
+  .cubes { display: grid; grid-template-columns: 46px 46px; gap: 7px; transform: rotate(-12deg); margin: 6px 0 16px; z-index: 1; }
+  .cubes i { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(150deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .45));
+             box-shadow: inset 0 -6px 12px rgba(255, 255, 255, .6), 0 10px 20px rgba(20, 60, 140, .18); }
+  .cubes i:nth-child(2) { background: linear-gradient(150deg, #7ff0b8, #1f9a64); }
+  .agent h2 { font-size: 30px; font-weight: 600; letter-spacing: -.03em; margin: 0 0 6px; z-index: 1; color: #10213f; }
+  .agent p { margin: 0 0 16px; font-size: 13px; color: #1f3556; max-width: 300px; z-index: 1; }
+  .sugg { display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 1; }
+  .sugg button { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .9);
+                 border-radius: 999px; padding: 8px 15px; cursor: pointer; box-shadow: 0 4px 12px rgba(20, 60, 140, .08); }
+  .sugg button:hover { background: #fff; }
+  .meta { font-size: 11.5px; color: #284466; margin: 14px 0 10px; z-index: 1; }
+  .askbar { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; border-radius: 999px; padding: 6px 6px 6px 18px; box-shadow: 0 8px 20px rgba(20, 60, 140, .12); z-index: 1; }
+  .askbar input { flex: 1; border: 0; outline: none; font: inherit; font-size: 14px; background: transparent; min-width: 0; }
+  .askbar input.pass { flex: 0 0 90px; border-left: 1px solid var(--line); padding-left: 10px; font-size: 12.5px; }
+  .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; font-size: 17px; cursor: pointer; flex: none; }
+  .send:disabled { opacity: .5; cursor: progress; }
+
+  /* ---------- answer ---------- */
+  #answerCard { display: none; margin-top: 22px; padding: 0; overflow: hidden; }
+  #answerCard.show { display: block; }
+  .result { display: grid; grid-template-columns: 1fr 1fr; }
+  .result .left { padding: 26px; border-right: 1px solid var(--line); }
+  .result .right { padding: 26px; }
+  .result .empty { grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--muted); }
+  .result h3 { font-size: 19px; letter-spacing: -.02em; margin: 12px 0 8px; }
+  .answer { font-size: 15px; line-height: 1.7; margin: 0 0 18px; }
+  .tag { display: inline-flex; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-right: 6px; }
+  .tag.course { background: #e4e8ff; color: var(--blue); }
+  .tag.sim { background: var(--sim-soft); color: var(--sim); }
+  .tag.ai { background: #dcf5e9; color: var(--green); }
+  .tag.tpl { background: rgba(20, 22, 28, .06); color: var(--ink-2); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 16px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  td.n { text-align: right; font-family: var(--mono); }
+  th.n { text-align: right; }
+  details { margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { background: rgba(20, 22, 28, .04); padding: 12px; border-radius: 12px; overflow-x: auto; font-size: 12px; font-family: var(--mono); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- notes & simulated ---------- */
+  .notes { display: grid; gap: 10px; }
+  .note { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 13px; color: var(--ink-2); padding: 12px 14px; background: var(--warn-bg); border: 1px solid #f3e2bd; border-radius: 16px; }
+  .note .i { color: var(--warn-ink); font-weight: 800; }
+  .note strong { color: var(--warn-ink); }
+  .simcard { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .7) 0 14px, rgba(246, 238, 255, .7) 14px 28px); outline: 1.5px dashed #cdb3ee; outline-offset: -1.5px; }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 36px; }
+  @media (max-width: 1100px) {
+    .hero, .row.three, .row.two, .result { grid-template-columns: 1fr; }
+    .result .left { border-right: 0; border-bottom: 1px solid var(--line); }
+    .search { display: none; }
+  }
+  @media (max-width: 700px) { .kpis { grid-template-columns: 1fr; } h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <nav class="nav">
+      <a href="#top" class="on">Overview</a>
+      <a href="#matching">Matching</a>
+      <a href="#acquisition">Acquisition</a>
+      <a href="#agent">Ask agent</a>
+      <a href="#limits">Data limits</a>
+    </nav>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="topAsk" placeholder="Search or ask the data"><kbd>↵</kbd></label>
+  </header>
+
+  <section class="hero" id="top">
+    <div>
+      <h1><span id="greet">Good morning</span>, CEO</h1>
+      <div class="pills">
+        <span class="pill">◷ Built on HW#1 and PBL #1</span>
+        <a class="pill dark" href="#agent">Ask the agent</a>
+      </div>
+      <p class="status"><span class="dot"></span><b>Today's read:</b> <span id="statusText">loading…</span></p>
+      <div class="filters">
+        <div class="filter"><label>Religion</label>
+          <div class="seg" data-filter="religion"><button data-v="All" class="on">All</button><button data-v="Same">Same</button><button data-v="Mixed">Mixed</button><button data-v="None">None</button></div></div>
+        <div class="filter"><label>Dating</label>
+          <div class="seg" data-filter="dating"><button data-v="All" class="on">All</button><button data-v="0-6">0–6 mo</button><button data-v="6-12">6–12 mo</button><button data-v="12+">12+ mo</button></div></div>
+      </div>
+      <div class="sources"><span class="c">Course data · 4,051 couples</span><span class="s">Simulated · demo only</span></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi green">
+        <div class="head"><span class="ic">↗</span>In-band success</div>
+        <div class="big" id="kBand">–</div>
+        <div class="chip" id="kBandChip">–</div>
+        <div class="viz"><div id="vizBand"></div><div class="cap">Success by wife's age · 28 → 41</div></div>
+      </div>
+      <div class="kpi purple">
+        <div class="head"><span class="ic">⚖</span>Market balance</div>
+        <div class="big" id="kGap">–</div>
+        <div class="chip" id="kGapChip">–</div>
+        <div class="viz"><div id="vizGauge"></div></div>
+      </div>
+      <div class="kpi blue">
+        <div class="head"><span class="ic">◎</span>Success rate</div>
+        <div class="big" id="kRate">–</div>
+        <div class="chip" id="kRateChip">–</div>
+        <div class="viz"><div id="vizWaffle"></div><div class="cap">Each dot = 1% of couples in view</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="row three" id="matching">
+    <div class="card glass">
+      <div class="card-head">
+        <div><h3>Success by age at marriage</h3><p class="sub">Dashed lines mark the HW#1 cutoffs</p></div>
+        <div class="float"><span class="num" id="fBand">–</span><span>couples inside the band</span></div>
+      </div>
+      <div class="legend"><span><i style="background:linear-gradient(90deg,#c36bff,#6a18c4)"></i>Wife's age</span><span><i style="background:linear-gradient(90deg,#6f8cff,#2733c9)"></i>Husband's age</span></div>
+      <div class="chartbox"><canvas id="cAge"></canvas></div>
+      <div class="takeaway"><b>Takeaway:</b> success falls to 0% once a wife is over 36 or a husband is over 39. Match in-band members with each other.</div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-head"><div><h3>Success by months of dating</h3><p class="sub">Ignores the dating filter</p></div></div>
+      <div class="stats">
+        <div class="stat"><span class="delta g">↗ in band</span><span class="num" id="sIn">–</span><span class="lab">after 12+ months</span></div>
+        <div class="stat"><span class="delta r">↘ outside band</span><span class="num" id="sOut">–</span><span class="lab">at any length</span></div>
+      </div>
+      <div class="chartbox" style="height:270px"><canvas id="cDating"></canvas></div>
+      <div class="takeaway"><b>Takeaway:</b> dating longer helps only in-band couples. Outside the band it stays at 0%.</div>
+    </div>
+
+    <div class="agent" id="agent">
+      <div class="cubes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <h2>Ask the data</h2>
+      <p>Ask about matching or recruiting. Every answer shows its SQL and its limits.</p>
+      <div class="sugg">
+        <button>Best age pairing for success?</button>
+        <button>Who should we recruit first?</button>
+        <button>Cheapest channel for in-band women?</button>
+        <button>Does dating longer help?</button>
+        <button>Most profitable matches?</button>
+      </div>
+      <div class="meta">Prepared SQL · Course data · Simulated channels flagged</div>
+      <div class="askbar">
+        <input id="q" maxlength="300" placeholder="How can I help today?">
+        <input id="pass" class="pass" type="password" placeholder="Passcode" style="display:none">
+        <button class="send" id="askBtn" aria-label="Ask">↑</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="glass" id="answerCard"><div class="result" id="result"></div></section>
+
+  <section class="row two" id="acquisition">
+    <div class="card glass simcard">
+      <div class="card-head">
+        <div><h3><span class="tag sim">Simulated</span>Cost to sign up one in-band woman</h3>
+          <p class="sub">Thousand won per woman aged 36 or under, by channel. Invented data: the firm does not record channels yet.</p></div>
+      </div>
+      <div class="chartbox" style="height:240px"><canvas id="cChannel"></canvas></div>
+    </div>
+    <div class="card glass" id="limits">
+      <div class="card-head"><div><h3>Data limits the CEO should know</h3><p class="sub">Read every number on this page with these in mind</p></div></div>
+      <div class="notes">
+        <div class="note"><span class="i">!</span><div><strong>Synthetic course data.</strong> The dataset's own notes call it synthetic classroom data. Rates show patterns, not real-world estimates.</div></div>
+        <div class="note"><span class="i">!</span><div><strong>Only married couples.</strong> People introduced who never married are missing, so the introduction-to-marriage rate is unknown.</div></div>
+        <div class="note"><span class="i">!</span><div><strong>Association, not cause.</strong> The age and dating cutoffs are too sharp to be natural. Age may stand in for things not recorded.</div></div>
+        <div class="note" id="smallNote" style="display:none"><span class="i">!</span><div id="smallNoteText"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>PBL #2 · Management Information Systems · Zwe Htet Aung · FastAPI, SQLite and Chart.js</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = { wife: css("--wife"), husband: css("--husband"), green: css("--green"), blue: css("--blue"), sim: css("--sim"),
+            ink: css("--ink-2"), muted: css("--muted"), line: "rgba(20,22,28,.07)" };
+const SOFT_BLUE = "#d3dbff", SOFT_SIM = "#e6d2fb", GREY = "#b9b7c4";
+// The same three gradients as the KPI cards (light -> mid -> dark).
+const CARD = { green: ["#5fd39a", "#1f9a64", "#137a4d"], purple: ["#c36bff", "#8f2ee8", "#6a18c4"], blue: ["#6f8cff", "#3c4ff0", "#2733c9"] };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n) => (n == null ? "–" : Number(n).toLocaleString());
+const TOTAL = 4051;
+const state = { religion: "All", dating: "All" };
+const charts = {};
+
+Chart.defaults.font.family = '"Plus Jakarta Sans", -apple-system, sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = C.muted;
+Chart.defaults.plugins.tooltip.backgroundColor = "#14161c";
+Chart.defaults.plugins.tooltip.padding = 12;
+Chart.defaults.plugins.tooltip.cornerRadius = 12;
+Chart.defaults.plugins.tooltip.bodyFont = { family: '"JetBrains Mono", monospace', size: 12 };
+Chart.defaults.datasets.line.clip = false;  // draw points at 0% and 100% in full instead of cutting them at the plot edge
+
+const hour = new Date().getHours();
+$("greet").textContent = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+// ---------------------------------------------------------------- small SVG visuals for the KPI cards
+
+// Columns of dots: one column per age, lit dots = success rate.
+function dotColumns(rows) {
+  const H = 7, gap = 13, r = 3.6, w = rows.length * gap;
+  let out = "";
+  rows.forEach((row, i) => {
+    const lit = Math.round((row.rate || 0) / 100 * H);
+    for (let k = 0; k < H; k++) {
+      const on = k < lit;
+      out += `<circle cx="${i * gap + 6}" cy="${(H - 1 - k) * gap + 6}" r="${r}" fill="#fff" fill-opacity="${on ? 0.95 : 0.22}"/>`;
+    }
+  });
+  return `<svg viewBox="0 0 ${w} ${H * gap}" role="img" aria-label="Success by wife's age">${out}</svg>`;
+}
+
+// Semicircle of ticks: lit share = women's share of in-band members.
+function gauge(share, label) {
+  const N = 34, cx = 100, cy = 96, r1 = 62, r2 = 86;
+  let out = "";
+  for (let i = 0; i < N; i++) {
+    const a = Math.PI - (i / (N - 1)) * Math.PI, on = i / (N - 1) <= share;
+    out += `<line x1="${cx + r1 * Math.cos(a)}" y1="${cy - r1 * Math.sin(a)}" x2="${cx + r2 * Math.cos(a)}" y2="${cy - r2 * Math.sin(a)}" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-opacity="${on ? 0.95 : 0.25}"/>`;
+  }
+  return `<svg viewBox="0 0 200 104" role="img" aria-label="${label}">${out}
+    <text x="100" y="74" text-anchor="middle" fill="#fff" font-size="10" opacity=".8" font-family="Plus Jakarta Sans">women's share</text>
+    <text x="100" y="98" text-anchor="middle" fill="#fff" font-size="22" font-weight="700" font-family="JetBrains Mono">${(share * 100).toFixed(1)}%</text></svg>`;
+}
+
+// 100-dot waffle: lit dots = success rate.
+function waffle(rate) {
+  const cols = 20, rows = 5, gap = 11;
+  let out = "";
+  for (let i = 0; i < cols * rows; i++) {
+    const c = i % cols, r = Math.floor(i / cols), idx = c * rows + (rows - 1 - r);
+    out += `<rect x="${c * gap}" y="${r * gap}" width="8" height="8" rx="2" fill="#fff" fill-opacity="${idx < Math.round(rate) ? 0.95 : 0.22}"/>`;
+  }
+  return `<svg viewBox="0 0 ${cols * gap} ${rows * gap}" role="img" aria-label="Success rate waffle">${out}</svg>`;
+}
+
+// ---------------------------------------------------------------- chart helpers
+
+function draw(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), config);
+}
+
+const pctY = { min: 0, max: 100, border: { display: false }, grid: { color: C.line }, ticks: { callback: (v) => v + "%", stepSize: 25 } };
+const plainX = { grid: { display: false }, border: { display: false } };
+
+// Card gradient across the plot (left-to-right for lines/columns, along the bar for horizontal bars).
+const cardGrad = (stops, horizontal = true) => (ctx) => {
+  const { chart } = ctx, a = chart.chartArea;
+  if (!a) return stops[1];
+  const g = horizontal ? chart.ctx.createLinearGradient(a.left, 0, a.right, 0) : chart.ctx.createLinearGradient(0, a.bottom, 0, a.top);
+  stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
+  return g;
+};
+
+// Soft vertical gradient under a line.
+const fillUnder = (hex) => (ctx) => {
+  const { chart } = ctx, a = chart.chartArea;
+  if (!a) return "transparent";
+  const g = chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+  g.addColorStop(0, hex + "40"); g.addColorStop(1, hex + "00");
+  return g;
+};
+
+// Writes each bar's value at its end.
+const valueLabels = {
+  id: "valueLabels",
+  afterDatasetsDraw(chart, _args, opts) {
+    const { ctx } = chart, horizontal = chart.options.indexAxis === "y";
+    chart.data.datasets.forEach((ds, di) => chart.getDatasetMeta(di).data.forEach((bar, i) => {
+      const v = ds.data[i];
+      if (v == null) return;
+      ctx.save();
+      ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.fillStyle = C.ink;
+      const text = Number(v).toLocaleString() + (opts.suffix || "");
+      if (horizontal) { ctx.textBaseline = "middle"; ctx.fillText(text, bar.x + 8, bar.y); }
+      else { ctx.textAlign = "center"; ctx.fillText(text, bar.x, bar.y - 7); }
+      ctx.restore();
+    }));
+  },
+};
+
+// Dashed vertical line halfway between two ages, labeled above the plot.
+const cutoffs = {
+  id: "cutoffs",
+  afterDatasetsDraw(chart, _args, opts) {
+    const { ctx, chartArea: a, scales: { x } } = chart, labels = chart.data.labels;
+    (opts.lines || []).forEach((ln) => {
+      const i = labels.indexOf(ln.after);
+      if (i < 0 || i >= labels.length - 1) return;
+      const px = (x.getPixelForValue(i) + x.getPixelForValue(i + 1)) / 2;
+      ctx.save();
+      ctx.strokeStyle = ln.color; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, a.top - 4); ctx.lineTo(px, a.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = ln.color; ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(ln.text, px, a.top - 8);
+      ctx.restore();
+    });
+  },
+};
+
+function lineOptions(xTitle, titleFn) {
+  return {
+    maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { title: titleFn || ((it) => `${it[0].label} months of dating`),
+        label: (c) => c.raw == null ? null : ` ${c.dataset.label}: ${c.raw}% (n=${c.dataset.ns ? c.dataset.ns[c.dataIndex] : "?"})` } } },
+    scales: { y: pctY, x: { ...plainX, ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 }, title: { display: !!xTitle, text: xTitle, color: C.muted } } },
+  };
+}
+
+const wrap = (l) => (l.length <= 16 ? l : l.split(" ").reduce((a, w) => {
+  const t = (a[a.length - 1] + " " + w).trim();
+  if (t.length <= 16) a[a.length - 1] = t; else a.push(w);
+  return a;
+}, [""]));
+
+// ---------------------------------------------------------------- dashboard
+
+async function loadDashboard() {
+  const d = await (await fetch("/api/dashboard?" + new URLSearchParams(state))).json();
+  const m = d.metrics;
+  const gap = m.men_in_band - m.women_in_band, sum = m.men_in_band + m.women_in_band || 1;
+
+  $("statusText").textContent = `in-band couples succeed ${m.in_band_rate ?? "–"}% vs ${m.outside_rate ?? "–"}% outside; ` +
+    (gap > 0 ? `women are the short side (${fmt(gap)} fewer); ` : "") + "channel costs are simulated.";
+
+  $("kBand").innerHTML = m.in_band_rate == null ? "–" : `${m.in_band_rate}<small>%</small>`;
+  $("kBandChip").textContent = `↘ ${m.outside_rate ?? "–"}% outside the band`;
+  $("vizBand").innerHTML = dotColumns(d.by_wife_age);
+
+  $("kGap").innerHTML = gap > 0 ? `−${fmt(gap)}<small> women</small>` : gap < 0 ? `${fmt(-gap)}<small> fewer men</small>` : "Balanced";
+  $("kGapChip").textContent = `${fmt(m.women_in_band)} women vs ${fmt(m.men_in_band)} men`;
+  $("vizGauge").innerHTML = gauge(m.women_in_band / sum, "Women's share of in-band members");
+
+  $("kRate").innerHTML = m.success_rate == null ? "–" : `${m.success_rate}<small>%</small>`;
+  $("kRateChip").textContent = m.couples === TOTAL ? `${fmt(m.couples)} couples in view` : `${fmt(m.couples)} of ${fmt(TOTAL)} couples in view`;
+  $("vizWaffle").innerHTML = waffle(m.success_rate || 0);
+
+  $("fBand").textContent = fmt(m.in_band_n);
+  const small = m.couples < 30;
+  $("smallNote").style.display = small ? "" : "none";
+  if (small) $("smallNoteText").innerHTML = `<strong>Small sample.</strong> Only ${m.couples} couples match these filters.`;
+
+  // age chart
+  const ages = [...new Set([...d.by_wife_age, ...d.by_husband_age].map((r) => r.age))].sort((p, q) => p - q);
+  const byAge = (rows, key) => ages.map((a) => (rows.find((r) => r.age === a) || {})[key] ?? null);
+  const ageLine = (label, rows, color, shape) => ({
+    label, data: byAge(rows, "rate"), ns: byAge(rows, "n"), borderColor: cardGrad(color), backgroundColor: color[1], pointBorderColor: cardGrad(color),
+    pointBackgroundColor: "#fff", pointBorderWidth: 2, borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 6, pointStyle: shape,
+  });
+  const ageOpts = lineOptions("Age at marriage", (it) => `Age ${it[0].label}`);
+  draw("cAge", {
+    type: "line",
+    data: { labels: ages, datasets: [ageLine("Wife", d.by_wife_age, CARD.purple, "circle"), ageLine("Husband", d.by_husband_age, CARD.blue, "rectRot")] },
+    options: { ...ageOpts, layout: { padding: { top: 26 } },
+      plugins: { ...ageOpts.plugins, cutoffs: { lines: [{ after: 36, color: C.wife, text: "wife ≤ 36" }, { after: 39, color: C.husband, text: "husband ≤ 39" }] } },
+      scales: { ...ageOpts.scales, x: { ...ageOpts.scales.x, ticks: { ...ageOpts.scales.x.ticks, autoSkip: false } } } },
+    plugins: [cutoffs],
+  });
+
+  // dating chart
+  const mo = d.by_month;
+  const late = mo.filter((r) => r.month >= 12 && r.in_n), lateN = late.reduce((t, r) => t + r.in_n, 0);
+  $("sIn").textContent = lateN ? (late.reduce((t, r) => t + r.in_rate * r.in_n, 0) / lateN).toFixed(1) + "%" : "–";
+  const outN = mo.reduce((t, r) => t + (r.out_n || 0), 0);
+  $("sOut").textContent = outN ? (mo.reduce((t, r) => t + (r.out_rate || 0) * (r.out_n || 0), 0) / outN).toFixed(1) + "%" : "–";
+  draw("cDating", {
+    type: "line",
+    data: { labels: mo.map((r) => r.month), datasets: [
+      { label: "Both in age band", data: mo.map((r) => r.in_rate), ns: mo.map((r) => r.in_n), borderColor: cardGrad(CARD.green), borderWidth: 3,
+        fill: true, backgroundColor: fillUnder(C.green), pointRadius: 0, pointHoverRadius: 5, spanGaps: true },
+      { label: "All couples", data: mo.map((r) => r.all_rate), ns: mo.map((r) => r.n), borderColor: GREY, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 },
+      { label: "Outside the band", data: mo.map((r) => r.out_rate), ns: mo.map((r) => r.out_n), borderColor: GREY, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, spanGaps: true },
+    ]},
+    options: lineOptions("Months of dating"),
+  });
+
+  // simulated channels
+  const ch = d.channels;
+  draw("cChannel", {
+    type: "bar",
+    data: { labels: ch.map((r) => r.channel_name),
+            datasets: [{ data: ch.map((r) => r.cost_per_in_band_woman_k), backgroundColor: (c) => (c.dataIndex === 0 ? cardGrad(CARD.purple)(c) : SOFT_SIM), borderRadius: 999, maxBarThickness: 22 }] },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false, layout: { padding: { right: 70 } },
+      plugins: { legend: { display: false }, valueLabels: { suffix: "k won" },
+        tooltip: { callbacks: { label: (c) => ` ${c.raw}k won each · ${ch[c.dataIndex].women_in_band} in-band women from ${ch[c.dataIndex].signups} sign-ups` } } },
+      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, border: { display: false }, ticks: { color: C.ink, font: { size: 13, weight: 600 } }, afterFit: (sc) => { sc.width = 170; } } },
+    },
+    plugins: [valueLabels],
+  });
+}
+
+// ---------------------------------------------------------------- agent
+
+function renderAnswer(r) {
+  const out = $("result");
+  const warnList = (ws) => `<div class="notes">${ws.map((w) => `<div class="note"><span class="i">!</span><div>${esc(w)}</div></div>`).join("")}</div>`;
+  if (!r.answered) {
+    out.innerHTML = `<div class="left"><span class="tag tpl">Not supported</span><h3>The data cannot answer this</h3><p class="answer">${esc(r.answer)}</p></div>
+      <div class="right">${warnList(r.warnings)}</div>`;
+    return;
+  }
+  const sim = r.source === "simulated";
+  const cols = Object.keys(r.rows[0] || {});
+  const cell = (v, c) => esc(typeof v === "number" ? (c.includes("rate") ? v.toFixed(1) : v.toLocaleString()) : v ?? "");
+  const isNum = (c) => r.rows.some((row) => typeof row[c] === "number");
+  const table = `<table><tr>${cols.map((c) => `<th class="${isNum(c) ? "n" : ""}">${esc(c.replaceAll("_", " "))}</th>`).join("")}</tr>${r.rows.map((row) =>
+    `<tr>${cols.map((c) => `<td class="${typeof row[c] === "number" ? "n" : ""}">${cell(row[c], c)}</td>`).join("")}</tr>`).join("")}</table>`;
+  out.innerHTML = `
+    <div class="left">
+      <span class="tag ${sim ? "sim" : "course"}">${sim ? "Simulated data" : "Course data"}</span><span class="tag ${r.mode === "ai" ? "ai" : "tpl"}">${r.mode === "ai" ? "AI explanation" : "Template explanation"}</span><span class="tag tpl">${esc(r.topic)}</span>
+      <h3>${esc(r.title)}</h3>
+      <p class="answer">${esc(r.answer)}</p>
+      ${r.note ? `<p class="sub">${esc(r.note)}</p>` : ""}
+      ${warnList(r.warnings)}
+    </div>
+    <div class="right">
+      <div class="chartbox"><canvas id="cAnswer"></canvas></div>
+      ${table}
+      <details><summary>Show the SQL that produced this</summary><pre>${esc(r.sql)}</pre></details>
+    </div>`;
+  if (r.chart.type === "line") {
+    const opts = lineOptions(r.chart.x_label);
+    draw("cAnswer", {
+      type: "line",
+      data: { labels: r.chart.labels, datasets: r.chart.series.map((sr) => ({
+        label: sr.label, data: sr.values, ns: sr.n, spanGaps: true, pointRadius: 0, pointHoverRadius: 4,
+        borderColor: sr.main ? cardGrad(CARD.green) : GREY, borderWidth: sr.main ? 3 : 2, borderDash: sr.main ? [] : [5, 4],
+        fill: !!sr.main, backgroundColor: sr.main ? fillUnder(C.green) : GREY })) },
+      options: { ...opts, plugins: { ...opts.plugins, legend: { display: true, position: "top", align: "start", labels: { usePointStyle: true, pointStyle: "line", color: C.ink } } } },
+    });
+    return;
+  }
+  const pct = r.chart.unit === "%", vals = r.chart.values;
+  const best = r.intent === "channel" ? Math.min(...vals) : Math.max(...vals);
+  const main = cardGrad(sim ? CARD.purple : CARD.blue, false), soft = sim ? SOFT_SIM : SOFT_BLUE;
+  draw("cAnswer", {
+    type: "bar",
+    data: { labels: r.chart.labels.map(wrap), datasets: [{ data: vals, backgroundColor: (c) => (vals[c.dataIndex] === best ? main(c) : soft), borderRadius: 10, maxBarThickness: 48 }] },
+    options: {
+      maintainAspectRatio: false, layout: { padding: { top: 22 } },
+      plugins: { legend: { display: false }, tooltip: { enabled: false }, valueLabels: { suffix: pct ? "%" : r.chart.unit === "thousand won" ? "k" : "" } },
+      scales: { y: { display: false, beginAtZero: true, max: pct ? 100 : undefined }, x: { ...plainX, ticks: { color: C.ink, maxRotation: 0, autoSkip: false } } },
+    },
+    plugins: [valueLabels],
+  });
+}
+
+async function ask(question) {
+  if (!question || question.trim().length < 3) return;
+  $("q").value = question;
+  $("askBtn").disabled = true;
+  $("answerCard").classList.add("show");
+  $("result").innerHTML = '<div class="empty"><span class="spinner"></span>Running the analysis…</div>';
+  $("answerCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, passcode: $("pass").value }) });
+    if (!res.ok) throw new Error("The server returned an error (" + res.status + ").");
+    renderAnswer(await res.json());
+  } catch (e) {
+    $("result").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+  } finally {
+    $("askBtn").disabled = false;
+  }
+}
+
+document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  state[seg.dataset.filter] = b.dataset.v;
+  loadDashboard();
+}));
+document.querySelectorAll(".nav a").forEach((a) => a.addEventListener("click", () => {
+  document.querySelectorAll(".nav a").forEach((x) => x.classList.toggle("on", x === a));
+}));
+$("askBtn").onclick = () => ask($("q").value);
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("q").value); });
+$("topAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("topAsk").value); });
+document.querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => ask(b.textContent)));
+fetch("/api/health").then((r) => r.json()).then((h) => { if (h.passcode_required) $("pass").style.display = ""; });
+loadDashboard();
+const preset = new URLSearchParams(location.search).get("ask");  // e.g. /?ask=... for demos
+if (preset) ask(preset);
+</script>
+</body>
+</html>
+
