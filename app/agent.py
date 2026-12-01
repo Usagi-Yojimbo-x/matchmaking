@@ -120,7 +120,9 @@ def explain(question: str, result: dict, allow_ai: bool) -> tuple[str, str]:
                  "You are an MIS analyst advising the CEO of a matchmaking firm. Use ONLY the facts given; "
                  "never invent numbers. Write 3 short sentences in plain English: (1) the answer with the key "
                  "number, (2) one concrete business recommendation, (3) one caveat taken from the limits. "
-                 "Rules: call the data 'simulated' only if the data source says SIMULATED. "
+                 "Write one short paragraph with no numbering. "
+                 "Rules: call the data 'simulated' only if the data source says SIMULATED; if it does, "
+                 "start the first sentence with 'In the simulated data'. "
                  "'In the age band' means husband aged 39 or under AND wife aged 36 or under; always state both limits. "
                  "If a pattern holds only for one group (for example in-band couples), say so in the recommendation. "
                  "Never recommend targeting a group the facts show doing worse."},
