@@ -108,7 +108,7 @@ def ask(body: Ask, request: Request):
     answer, mode = agent.explain(body.question, result, allow_ai)
     note = None
     if mode == "template" and not allow_ai and PASSCODE:
-        note = "Enter the passcode for an AI-written answer. The numbers below are the same either way."
+        note = "Enter the passcode for an AI-written explanation. The numbers are the same either way."
     return {
         "answered": True,
         "intent": intent,

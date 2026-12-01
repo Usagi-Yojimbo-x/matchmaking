@@ -11,6 +11,7 @@
   :root {
     --ink: #14161c; --ink-2: #474b55; --muted: #8b8f99; --line: rgba(20, 22, 28, .07);
     --glass: rgba(255, 255, 255, .62); --glass-line: rgba(255, 255, 255, .85);
+    --teal: #0d9488; --teal-2: #14b8a6; --teal-3: #5eead4; --teal-soft: #ccfbf1;
     --green: #1f9a64; --purple: #8f2ee8; --blue: #3c4ff0; --wife: #8f2ee8; --husband: #3c4ff0;
     --sim: #8f2ee8; --sim-soft: #f1e8fc; --warn-bg: rgba(255, 246, 228, .85); --warn-ink: #7a5310;
     --shadow: 0 2px 6px rgba(30, 30, 60, .04), 0 18px 40px rgba(60, 50, 120, .07);
@@ -22,10 +23,10 @@
     margin: 0; min-height: 100vh; color: var(--ink);
     font: 14px/1.55 "Plus Jakarta Sans", -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased;
     background:
-      radial-gradient(900px 600px at 0% 0%, #d6f5e5 0%, transparent 60%),
-      radial-gradient(800px 700px at 100% 10%, #ebe1ff 0%, transparent 60%),
-      radial-gradient(900px 700px at 60% 100%, #fde3ef 0%, transparent 60%),
-      #f4f3f8;
+      radial-gradient(900px 600px at 0% 0%, #c9f2ea 0%, transparent 60%),
+      radial-gradient(800px 700px at 100% 10%, #e6e1fb 0%, transparent 60%),
+      radial-gradient(900px 700px at 60% 100%, #dff5ee 0%, transparent 60%),
+      #f2f6f5;
     background-attachment: fixed;
   }
   .wrap { max-width: 1320px; margin: 0 auto; padding: 22px 32px 56px; }
@@ -37,37 +38,36 @@
   .topbar { display: flex; align-items: center; gap: 16px; }
   .logo { width: 46px; height: 46px; border-radius: 14px; background: var(--ink); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px; flex: none; }
   .logo i { border-radius: 4px; background: #fff; }
-  .logo i:nth-child(2) { background: #3ddc97; }
-  .nav { display: flex; gap: 8px; margin: 0 auto; flex-wrap: wrap; }
+  .logo i:nth-child(2) { background: var(--teal-3); }
+  .nav { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
   .nav a { text-decoration: none; color: var(--ink); font-weight: 600; font-size: 13.5px; padding: 10px 18px; border-radius: 999px;
            background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-line); box-shadow: 0 1px 3px rgba(0, 0, 0, .04); }
   .nav a::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); margin: 0 8px 2px 0; }
   .nav a.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   .nav a.on::before { background: #fff; }
-  .search { display: flex; align-items: center; gap: 8px; width: 260px; padding: 10px 16px; border-radius: 999px; background: rgba(255, 255, 255, .75); border: 1px solid var(--glass-line); }
-  .search input { border: 0; background: transparent; font: inherit; font-size: 13.5px; outline: none; width: 100%; color: var(--ink); }
-  .search kbd { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
   /* ---------- hero ---------- */
-  .hero { display: grid; grid-template-columns: 5fr 7fr; gap: 28px; margin-top: 34px; align-items: start; }
-  h1 { font-size: 46px; line-height: 1.08; letter-spacing: -.035em; margin: 6px 0 16px; font-weight: 700; }
-  .pills { display: flex; gap: 10px; flex-wrap: wrap; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 13px;
-          background: rgba(255, 255, 255, .8); border: 1px solid var(--glass-line); color: var(--ink); text-decoration: none; }
-  .pill.dark { background: var(--ink); color: #fff; border-color: var(--ink); cursor: pointer; }
-  .status { margin: 18px 0 22px; color: var(--ink-2); font-size: 13.5px; }
-  .status b { color: var(--ink); font-weight: 600; }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 8px; box-shadow: 0 0 0 4px rgba(34, 160, 107, .15); }
-  .filters { display: grid; gap: 12px; }
+  .hero { display: grid; grid-template-columns: 5fr 7fr; gap: 28px; margin-top: 20px; align-items: stretch; }
+  .hero-left { display: flex; flex-direction: column; padding: 4px 0 2px; }
+  .hero-left .filters { margin-top: auto; }
+  h1 { font-size: 40px; line-height: 1.08; letter-spacing: -.035em; margin: 0 0 14px; font-weight: 700; }
+  .lead { margin: 0 0 14px; color: var(--ink-2); font-size: 15px; }
+  /* A small prompt in the hero: pressing Enter (or →) runs the question and glides down to the answer. */
+  .hero-ask { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; max-width: 480px; margin-bottom: 24px; padding: 8px 8px 8px 18px;
+              font-size: 14.5px; background: #fff; border: 1px solid rgba(20, 22, 28, .06); border-radius: 999px;
+              box-shadow: 0 10px 26px rgba(13, 148, 136, .16), 0 0 0 4px rgba(20, 184, 166, .08); transition: box-shadow .2s, transform .2s; }
+  .hero-ask:focus-within { box-shadow: 0 14px 32px rgba(13, 148, 136, .24), 0 0 0 4px rgba(20, 184, 166, .18); }
+  .hero-ask .spark { line-height: 1; font-size: 18px; }
+  .hero-ask input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; color: var(--ink); }
+  .hero-ask input::placeholder { color: #a3a6ae; }
+  .hero-ask button { flex: none; border: 0; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 400; font-size: 17px;
+                background: linear-gradient(135deg, var(--teal-2) 0%, var(--teal) 60%, #3c4ff0 100%); }
+  .filters { display: grid; gap: 10px; }
   .filter { display: flex; align-items: center; gap: 12px; }
-  .filter label { width: 104px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-line); }
-  .seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); background: transparent; border: 0; padding: 7px 15px; border-radius: 999px; cursor: pointer; }
+  .filter label { width: 74px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--glass-line); }
+  .seg button { white-space: nowrap; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); background: transparent; border: 0; padding: 7px 15px; border-radius: 999px; cursor: pointer; }
   .seg button.on { background: var(--ink); color: #fff; }
-  .sources { display: flex; gap: 16px; margin-top: 18px; font-size: 12.5px; color: var(--ink-2); }
-  .sources span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
-  .sources .c::before { background: var(--blue); }
-  .sources .s::before { background: repeating-linear-gradient(135deg, var(--sim) 0 2px, #e3d2f8 2px 4px); }
 
   /* ---------- KPI cards ---------- */
   .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -81,7 +81,7 @@
   .kpi .ic { width: 30px; height: 30px; border-radius: 10px; background: rgba(255, 255, 255, .22); display: grid; place-items: center; font-size: 14px; }
   .kpi .big { font-family: var(--mono); font-size: 38px; font-weight: 700; letter-spacing: -.03em; margin: 14px 0 8px; line-height: 1; }
   .kpi .big small { font-size: 18px; opacity: .8; }
-  .kpi .chip { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .3); }
+  .kpi .chip { align-self: flex-start; color: #fff; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .3); }
   .kpi .viz { margin-top: auto; position: relative; z-index: 1; }
   .kpi .viz svg { display: block; width: 100%; height: auto; max-height: 104px; }
   .kpi .cap { font-size: 11.5px; opacity: .8; margin-top: 6px; }
@@ -106,40 +106,60 @@
   .legend span { font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .8); border: 1px solid var(--glass-line); }
   .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
   .chartbox { position: relative; height: 300px; }
-  .takeaway { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 13px; color: var(--ink-2); }
+  .row.three > .card { display: flex; flex-direction: column; padding-bottom: 20px; }
+  .row.three .chartbox { flex: 1 0 auto; }  /* any spare height goes to the chart, not a gap under the takeaway */
+  .takeaway { margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .7); font-size: 13px; color: var(--ink-2); }
   .takeaway b { color: var(--ink); }
 
-  /* ---------- agent card ---------- */
-  .agent { border-radius: 28px; padding: 26px 24px 20px; color: var(--ink); display: flex; flex-direction: column; align-items: center; text-align: center;
+  /* ---------- agent card: the "landing" visual; its prompt pill scrolls down to the real prompt box ---------- */
+  .agent { border-radius: 28px; padding: 22px 24px 20px; color: var(--ink); display: flex; flex-direction: column; align-items: center; text-align: center;
            background: linear-gradient(170deg, #3d7bff 0%, #6fb7ff 30%, #a7e8d8 70%, #c9f3d9 100%); box-shadow: 0 20px 44px rgba(40, 100, 200, .2); position: relative; overflow: hidden; }
   .agent::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 40%); pointer-events: none; }
-  .cubes { display: grid; grid-template-columns: 46px 46px; gap: 7px; transform: rotate(-12deg); margin: 6px 0 16px; z-index: 1; }
+  .cubes { display: grid; grid-template-columns: 46px 46px; gap: 7px; transform: rotate(-12deg); margin: 0 0 12px; z-index: 1; }
   .cubes i { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(150deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .45));
              box-shadow: inset 0 -6px 12px rgba(255, 255, 255, .6), 0 10px 20px rgba(20, 60, 140, .18); }
   .cubes i:nth-child(2) { background: linear-gradient(150deg, #7ff0b8, #1f9a64); }
   .agent h2 { font-size: 30px; font-weight: 600; letter-spacing: -.03em; margin: 0 0 6px; z-index: 1; color: #10213f; }
   .agent p { margin: 0 0 16px; font-size: 13px; color: #1f3556; max-width: 300px; z-index: 1; }
-  .sugg { display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 1; }
-  .sugg button { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .9);
-                 border-radius: 999px; padding: 8px 15px; cursor: pointer; box-shadow: 0 4px 12px rgba(20, 60, 140, .08); }
-  .sugg button:hover { background: #fff; }
-  .meta { font-size: 11.5px; color: #284466; margin: 14px 0 10px; z-index: 1; }
-  .askbar { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; border-radius: 999px; padding: 6px 6px 6px 18px; box-shadow: 0 8px 20px rgba(20, 60, 140, .12); z-index: 1; }
-  .askbar input { flex: 1; border: 0; outline: none; font: inherit; font-size: 14px; background: transparent; min-width: 0; }
-  .askbar input.pass { flex: 0 0 90px; border-left: 1px solid var(--line); padding-left: 10px; font-size: 12.5px; }
-  .askbar input.pass.bad { color: #d9483b; }
-  .askbar input.pass.bad::placeholder { color: #d9483b; }
-  .verified { display: none; flex: none; font-size: 12px; font-weight: 700; color: var(--green); background: #dcf5e9; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
-  .verified.show { display: inline-flex; }
-  .send { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; font-size: 17px; cursor: pointer; flex: none; }
+
+  .agent { justify-content: center; }
+  .card-sugg { display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 1; margin-bottom: 14px; }
+  .card-sugg button { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .9);
+                      border-radius: 999px; padding: 8px 15px; cursor: pointer; box-shadow: 0 4px 12px rgba(20, 60, 140, .08); }
+  .card-sugg button:hover { background: #fff; }
+  .card-btn { z-index: 1; font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: var(--ink); border: 0; border-radius: 999px;
+              padding: 13px 24px; cursor: pointer; box-shadow: 0 10px 24px rgba(16, 33, 63, .28); transition: transform .15s, box-shadow .15s; }
+  .card-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(16, 33, 63, .34); }
+  .card-btn span { margin-left: 6px; }
+
+  /* ---------- ask panel: suggestion chips, prompt box, then the answer right under it ---------- */
+  .ask { margin-top: 22px; padding: 24px 28px 28px; scroll-margin-top: 20px; }
+  .prompt-wrap { position: relative; }
+  .prompt-wrap::before { content: ""; position: absolute; inset: 4px; border-radius: 26px; pointer-events: none;
+                         background: linear-gradient(100deg, var(--teal-3) 0%, var(--teal-2) 45%, #6f8cff 78%, #c36bff 100%); filter: blur(18px); opacity: .32; transition: opacity .25s, inset .25s; }
+  .prompt-wrap:focus-within::before { opacity: .5; inset: 2px; }
+  .prompt { position: relative; background: #fff; border-radius: 24px; border: 1px solid rgba(20, 22, 28, .06); padding: 18px 16px 12px 20px; }
+  .prompt-main { display: flex; gap: 12px; align-items: flex-start; }
+  .spark { flex: none; font-size: 20px; line-height: 27px; background: linear-gradient(135deg, var(--teal-2) 0%, var(--teal) 50%, #3c4ff0 80%, #8f2ee8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .prompt textarea { flex: 1; min-width: 0; border: 0; outline: none; resize: none; font: inherit; font-size: 16px; line-height: 1.65; color: var(--ink); background: transparent; height: 54px; max-height: 180px; }
+  .prompt textarea::placeholder { color: #a3a6ae; }
+  .prompt-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; padding: 7px 12px; border-radius: 12px; background: #f2f3f6; color: var(--ink-2); white-space: nowrap; }
+  .chip.course { background: #e9edff; color: var(--blue); }
+  .chip.sim { background: var(--sim-soft); color: var(--sim); }
+  .chip.lock input { border: 0; outline: none; background: transparent; font: inherit; width: 96px; color: var(--ink); }
+  .chip.lock.bad { background: #fdecea; color: #d9483b; }
+  .chip.lock.bad input::placeholder { color: #d9483b; }
+  .chip.ok { background: #dcf5e9; color: var(--green); }
+  .send { margin-left: auto; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; font-size: 18px; cursor: pointer; flex: none; }
   .send:disabled { opacity: .5; cursor: progress; }
 
   /* ---------- answer ---------- */
-  #answerCard { display: none; margin-top: 22px; padding: 0; overflow: hidden; }
+  #answerCard { display: none; margin-top: 26px; border-top: 1px solid var(--line); }
   #answerCard.show { display: block; }
   .result { display: grid; grid-template-columns: 1fr 1fr; }
-  .result .left { padding: 26px; border-right: 1px solid var(--line); }
-  .result .right { padding: 26px; }
+  .result .left { padding: 24px 28px 0 0; border-right: 1px solid var(--line); }
+  .result .right { padding: 24px 0 0 28px; }
   .result .empty { grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--muted); }
   .result h3 { font-size: 19px; letter-spacing: -.02em; margin: 12px 0 8px; }
   .answer { font-size: 15px; line-height: 1.7; margin: 0 0 18px; }
@@ -156,39 +176,57 @@
   details { margin-top: 14px; font-size: 13px; color: var(--ink-2); }
   summary { cursor: pointer; font-weight: 600; }
   pre { background: rgba(20, 22, 28, .04); padding: 12px; border-radius: 12px; overflow-x: auto; font-size: 12px; font-family: var(--mono); }
-  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* ---------- notes & simulated ---------- */
-  .notes { display: grid; gap: 10px; }
-  .note { display: grid; grid-template-columns: 18px 1fr; gap: 8px; font-size: 13px; color: var(--ink-2); padding: 12px 14px; background: var(--warn-bg); border: 1px solid #f3e2bd; border-radius: 16px; }
-  .note .i { color: var(--warn-ink); font-weight: 800; }
-  .note strong { color: var(--warn-ink); }
+  .notes { display: grid; }
+  .note { display: grid; grid-template-columns: 16px 1fr; gap: 10px; font-size: 13px; color: var(--ink-2); padding: 11px 0; }
+  .note + .note { border-top: 1px solid var(--line); }
+  .note .i { width: 7px; height: 7px; border-radius: 50%; background: #e0a43a; margin: 6px 0 0 4px; }
+  .note strong { color: var(--ink); font-weight: 600; }
+  /* answer limits: a quiet tray of rows; tap a row for the full reason */
+  .result .left { display: flex; flex-direction: column; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px 0; }
+  .tray { margin-top: auto; padding-top: 18px; }
+  .tray-box { background: rgba(255, 255, 255, .58); border: 1px solid rgba(15, 23, 42, .08); border-radius: 16px; overflow: hidden; }
+  .tray-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+  .tray-head .n { font-family: var(--mono); }
+  .tray-head button { font: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--teal); background: none; border: 0; cursor: pointer; padding: 0; }
+  .lim { border-top: 1px solid rgba(15, 23, 42, .06); }
+  .lim-h { display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 14px; border: 0; background: none; cursor: pointer;
+           font: inherit; font-size: 13px; font-weight: 600; color: #1e293b; text-align: left; }
+  .lim-h::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #d97706; flex: none; }
+  .lim.sim .lim-h::before { background: #7c3aed; }
+  .lim-h::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-right: 1.5px solid #94a3b8; border-bottom: 1.5px solid #94a3b8;
+                  transform: translateY(-2px) rotate(45deg); transition: transform .2s; flex: none; }
+  .lim.open .lim-h::after { transform: translateY(2px) rotate(-135deg); }
+  .lim-b { display: none; margin: -6px 0 0; padding: 0 14px 12px 30px; font-size: 13px; line-height: 1.5; color: #475569; }
+  .lim.open .lim-b { display: block; }
+  .result.refused { grid-template-columns: 1fr; max-width: 680px; }
+  .result.refused .left { border-right: 0; }
+  .pass-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
   .simcard { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .7) 0 14px, rgba(246, 238, 255, .7) 14px 28px); outline: 1.5px dashed #cdb3ee; outline-offset: -1.5px; }
 
   .hero > *, .row > *, .kpis > *, .result > * { min-width: 0; }  /* let grid columns shrink below their content width */
   footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 36px; }
   @media (max-width: 1100px) {
     .hero, .row.three, .row.two, .result { grid-template-columns: 1fr; }
-    .result .left { border-right: 0; border-bottom: 1px solid var(--line); }
-    .search { display: none; }
-  }
+    .result .left { border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+    }
   /* ---------- phones ---------- */
   @media (max-width: 700px) {
     .wrap { padding: 14px 14px 40px; }
-    .topbar { flex-wrap: wrap; gap: 12px; }
     .logo { width: 40px; height: 40px; padding: 9px; border-radius: 12px; }
-    .nav { order: 3; width: 100%; margin: 0 -14px; padding: 0 14px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .nav::-webkit-scrollbar { display: none; }
+    .nav { flex-wrap: nowrap; }
     .nav a { flex: none; padding: 9px 15px; font-size: 13px; }
     .hero { margin-top: 18px; gap: 22px; }
     h1 { font-size: 34px; margin-bottom: 12px; }
-    .status { margin: 14px 0 18px; }
+    .hero-ask { margin-bottom: 18px; }
     .filter { flex-direction: column; align-items: flex-start; gap: 6px; }
     .filter label { width: auto; }
     .seg button { padding: 7px 12px; }
-    .sources { flex-wrap: wrap; gap: 8px 16px; }
-    .kpis { grid-template-columns: 1fr; gap: 14px; }
+        .kpis { grid-template-columns: 1fr; gap: 14px; }
     .kpi { min-height: 0; padding: 18px; }
     .kpi .viz { margin-top: 16px; }
     .kpi .viz svg { max-height: 120px; }
@@ -200,8 +238,10 @@
     .stats { gap: 20px; }
     .agent { padding: 22px 16px 16px; }
     .agent h2 { font-size: 26px; }
-    .askbar input.pass { flex-basis: 76px; }
-    .result .left, .result .right { padding: 18px 16px; }
+    .ask { padding: 16px 16px 20px; }
+            .prompt { padding: 14px 12px 10px 14px; }
+    .prompt textarea { font-size: 15px; }
+    .result .left, .result .right { padding: 18px 0 0; }
     .result .right { overflow-x: auto; }
     .result h3 { font-size: 17px; }
     .answer { font-size: 14px; }
@@ -215,29 +255,21 @@
     <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <nav class="nav">
       <a href="#top" class="on">Overview</a>
-      <a href="#matching">Matching</a>
-      <a href="#acquisition">Acquisition</a>
-      <a href="#agent">Ask agent</a>
-      <a href="#limits">Data limits</a>
+      <a href="#ask">Ask agent</a>
     </nav>
-    <label class="search"><span aria-hidden="true">⌕</span><input id="topAsk" placeholder="Search or ask the data"><kbd>↵</kbd></label>
   </header>
 
-  <section class="hero" id="top">
-    <div>
+    <section class="hero" id="top">
+    <div class="hero-left">
       <h1 id="greet">Good morning</h1>
-      <div class="pills">
-        <span class="pill">◷ Built on HW#1 and PBL #1</span>
-        <a class="pill dark" href="#agent">Ask the agent</a>
-      </div>
-      <p class="status"><span class="dot"></span><b>Today's read:</b> <span id="statusText">loading…</span></p>
+      <p class="lead">Start by asking the agent about matching or recruiting.</p>
+      <div class="hero-ask"><span class="spark" aria-hidden="true">✦</span><input id="heroQ" maxlength="300" placeholder="Ask anything about the data…"><button id="heroGo" aria-label="Ask">→</button></div>
       <div class="filters">
         <div class="filter"><label>Religion</label>
           <div class="seg" data-filter="religion"><button data-v="All" class="on">All</button><button data-v="Same">Same</button><button data-v="Mixed">Mixed</button><button data-v="None">None</button></div></div>
         <div class="filter"><label>Dating</label>
           <div class="seg" data-filter="dating"><button data-v="All" class="on">All</button><button data-v="0-6">0–6 mo</button><button data-v="6-12">6–12 mo</button><button data-v="12+">12+ mo</button></div></div>
       </div>
-      <div class="sources"><span class="c">Course data · 4,051 couples</span><span class="s">Simulated · demo only</span></div>
     </div>
 
     <div class="kpis">
@@ -270,7 +302,7 @@
       </div>
       <div class="legend"><span><i style="background:linear-gradient(90deg,#c36bff,#6a18c4)"></i>Wife's age</span><span><i style="background:linear-gradient(90deg,#6f8cff,#2733c9)"></i>Husband's age</span></div>
       <div class="chartbox"><canvas id="cAge"></canvas></div>
-      <div class="takeaway"><b>Takeaway:</b> success falls to 0% once a wife is over 36 or a husband is over 39. Match in-band members with each other.</div>
+      <div class="takeaway"><b>Takeaway:</b> wife over 36 or husband over 39 → 0% success.</div>
     </div>
 
     <div class="card glass">
@@ -280,31 +312,41 @@
         <div class="stat"><span class="delta r">↘ outside band</span><span class="num" id="sOut">–</span><span class="lab">at any length</span></div>
       </div>
       <div class="chartbox" style="height:270px"><canvas id="cDating"></canvas></div>
-      <div class="takeaway"><b>Takeaway:</b> dating longer helps only in-band couples. Outside the band it stays at 0%.</div>
+      <div class="takeaway"><b>Takeaway:</b> dating longer helps in-band only.</div>
     </div>
 
     <div class="agent" id="agent">
       <div class="cubes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <h2>Ask the data</h2>
-      <p>Ask about matching or recruiting. Every answer shows its SQL and its limits.</p>
-      <div class="sugg">
+      <p>Ask about matching or recruiting. Every answer shows its numbers, its SQL and its limits.</p>
+      <div class="card-sugg">
         <button>Best age pairing for success?</button>
         <button>Who should we recruit first?</button>
         <button>Cheapest channel for in-band women?</button>
         <button>Does dating longer help?</button>
         <button>Most profitable matches?</button>
       </div>
-      <div class="meta">Prepared SQL · Course data · Simulated channels flagged</div>
-      <div class="askbar">
-        <input id="q" maxlength="300" placeholder="How can I help today?">
-        <input id="pass" class="pass" type="password" placeholder="Passcode" autocomplete="off" style="display:none">
-        <span class="verified" id="verified" title="AI answers unlocked for this browser tab">✓ Verified</span>
-        <button class="send" id="askBtn" aria-label="Ask">↑</button>
-      </div>
+      <button class="card-btn" id="openAsk">Ask the agent <span aria-hidden="true">→</span></button>
     </div>
   </section>
 
-  <section class="glass" id="answerCard"><div class="result" id="result"></div></section>
+  <section class="ask glass" id="ask">
+    <div class="prompt-wrap" id="promptWrap">
+      <div class="prompt">
+        <div class="prompt-main">
+          <span class="spark" aria-hidden="true">✦</span>
+          <textarea id="q" maxlength="300" rows="2" placeholder="Ask a question about the data, e.g. which age pairs succeed most often?"></textarea>
+        </div>
+        <div class="prompt-foot">
+          <span class="chip course" id="dbChip" title="The database the answer comes from">▤ <span id="dbText">matchmaking.db · Course data</span></span>
+          <label class="chip lock" id="passChip" style="display:none" title="Unlocks AI-written explanations">🔒 <input id="pass" type="password" placeholder="Passcode" autocomplete="off"></label>
+          <span class="chip ok" id="verified" style="display:none" title="AI answers unlocked for this browser tab">✓ Verified</span>
+          <button class="send" id="askBtn" aria-label="Ask">↑</button>
+        </div>
+      </div>
+    </div>
+    <div id="answerCard"><div class="result" id="result"></div></div>
+  </section>
 
   <section class="row two" id="acquisition">
     <div class="card glass simcard">
@@ -315,12 +357,12 @@
       <div class="chartbox" style="height:240px"><canvas id="cChannel"></canvas></div>
     </div>
     <div class="card glass" id="limits">
-      <div class="card-head"><div><h3>Data limits to keep in mind</h3><p class="sub">Read every number on this page with these in mind</p></div></div>
+      <div class="card-head"><div><h3>Data limits</h3><p class="sub">Keep these in mind for every number here</p></div></div>
       <div class="notes">
-        <div class="note"><span class="i">!</span><div><strong>Synthetic course data.</strong> The dataset's own notes call it synthetic classroom data. Rates show patterns, not real-world estimates.</div></div>
-        <div class="note"><span class="i">!</span><div><strong>Only married couples.</strong> People introduced who never married are missing, so the introduction-to-marriage rate is unknown.</div></div>
-        <div class="note"><span class="i">!</span><div><strong>Association, not cause.</strong> The age and dating cutoffs are too sharp to be natural. Age may stand in for things not recorded.</div></div>
-        <div class="note" id="smallNote" style="display:none"><span class="i">!</span><div id="smallNoteText"></div></div>
+        <div class="note"><span class="i"></span><div><strong>Synthetic data.</strong> Read rates as patterns, not real-world estimates.</div></div>
+        <div class="note"><span class="i"></span><div><strong>Married couples only.</strong> Introductions that never married are missing.</div></div>
+        <div class="note"><span class="i"></span><div><strong>Association, not cause.</strong> Cutoffs this sharp point to factors not recorded.</div></div>
+        <div class="note" id="smallNote" style="display:none"><span class="i"></span><div id="smallNoteText"></div></div>
       </div>
     </div>
   </section>
@@ -488,9 +530,6 @@ async function loadDashboard() {
   const m = d.metrics;
   const gap = m.men_in_band - m.women_in_band, sum = m.men_in_band + m.women_in_band || 1;
 
-  $("statusText").textContent = `in-band couples succeed ${m.in_band_rate ?? "–"}% vs ${m.outside_rate ?? "–"}% outside; ` +
-    (gap > 0 ? `women are the short side (${fmt(gap)} fewer); ` : "") + "channel costs are simulated.";
-
   $("kBand").innerHTML = m.in_band_rate == null ? "–" : `${m.in_band_rate}<small>%</small>`;
   $("kBandChip").textContent = `↘ ${m.outside_rate ?? "–"}% outside the band`;
   $("vizBand").innerHTML = dotColumns(d.by_wife_age);
@@ -562,10 +601,21 @@ async function loadDashboard() {
 
 function renderAnswer(r) {
   const out = $("result");
-  const warnList = (ws) => `<div class="notes">${ws.map((w) => `<div class="note"><span class="i">!</span><div>${esc(w)}</div></div>`).join("")}</div>`;
+  // Each warning gets a short label; the full sentence opens under it. Simulated-data rows start open.
+  const SHORT = [[/SIMULATED/, "Simulated data"], [/synthetic/i, "Synthetic data"], [/never married|who married/i, "Married couples only"],
+    [/applicant pool/i, "Not the real applicant pool"], [/small sample|too few/i, "Small sample"], [/mostly reflects/i, "Mixed with the age band"],
+    [/income .*generated/i, "Income tied to age"], [/much smaller/i, "Small effect"], [/under 7 months/i, "Sharp 7-month jump"],
+    [/fees or revenue/i, "No fee or revenue data"], [/job, education/i, "Not in the database"], [/no date or definition/i, "Lasting marriage not tracked"],
+    [/not cause|too sharp|associations only/i, "Association, not cause"]];
+  const short = (w) => (SHORT.find(([re]) => re.test(w)) || [, w.split(/[.:(]/)[0].slice(0, 40)])[1];
+  const tray = (ws, allOpen = false) => {
+    const rows = ws.map((w) => { const lab = short(w), sim = lab === "Simulated data";
+      return `<div class="lim${sim ? " sim" : ""}${allOpen || sim ? " open" : ""}"><button type="button" class="lim-h">${esc(lab)}</button><p class="lim-b">${esc(w)}</p></div>`; }).join("");
+    return `<div class="tray"><div class="tray-box"><div class="tray-head"><span>Limits · <span class="n">${ws.length}</span></span>${allOpen ? "" : '<button type="button" class="expand">Expand all</button>'}</div>${rows}</div></div>`;
+  };
+  out.classList.toggle("refused", !r.answered);
   if (!r.answered) {
-    out.innerHTML = `<div class="left"><span class="tag tpl">Not supported</span><h3>The data cannot answer this</h3><p class="answer">${esc(r.answer)}</p></div>
-      <div class="right">${warnList(r.warnings)}</div>`;
+    out.innerHTML = `<div class="left"><div class="tags"><span class="tag tpl">Not supported</span></div><h3>The data cannot answer this</h3><p class="answer">${esc(r.answer)}</p>${tray(r.warnings, true)}</div>`;
     return;
   }
   const sim = r.source === "simulated";
@@ -576,16 +626,16 @@ function renderAnswer(r) {
     `<tr>${cols.map((c) => `<td class="${typeof row[c] === "number" ? "n" : ""}">${cell(row[c], c)}</td>`).join("")}</tr>`).join("")}</table>`;
   out.innerHTML = `
     <div class="left">
-      <span class="tag ${sim ? "sim" : "course"}">${sim ? "Simulated data" : "Course data"}</span><span class="tag ${r.mode === "ai" ? "ai" : "tpl"}">${r.mode === "ai" ? "AI explanation" : "Template explanation"}</span><span class="tag tpl">${esc(r.topic)}</span>
+      <div class="tags"><span class="tag ${sim ? "sim" : "course"}">${sim ? "Simulated data" : "Course data"}</span><span class="tag ${r.mode === "ai" ? "ai" : "tpl"}">${r.mode === "ai" ? "AI explanation" : "Template explanation"}</span><span class="tag tpl">${esc(r.topic)}</span></div>
       <h3>${esc(r.title)}</h3>
       <p class="answer">${esc(r.answer)}</p>
-      ${r.note ? `<p class="sub">${esc(r.note)}</p>` : ""}
-      ${warnList(r.warnings)}
+      ${tray(r.warnings)}
     </div>
     <div class="right">
       <div class="chartbox"><canvas id="cAnswer"></canvas></div>
       ${table}
       <details><summary>Show the SQL that produced this</summary><pre>${esc(r.sql)}</pre></details>
+      ${r.note ? `<p class="pass-note">🔒 ${esc(r.note)}</p>` : ""}
     </div>`;
   if (r.chart.type === "line") {
     const opts = lineOptions(r.chart.x_label);
@@ -625,8 +675,8 @@ let passcode = "";  // kept only in this browser tab (sessionStorage), never in 
 function setVerified(code) {
   passcode = code;
   sessionStorage.setItem("mm_pass", code);
-  $("pass").style.display = "none";
-  $("verified").classList.add("show");
+  $("passChip").style.display = "none";
+  $("verified").style.display = "";
 }
 async function verify(code) {
   const res = await fetch("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: code }) });
@@ -639,33 +689,31 @@ async function tryPasscode() {
   const r = await verify(code);
   if (r === "ok") return setVerified(code);
   box.value = "";
-  box.classList.add("bad");
+  $("passChip").classList.add("bad");
   box.placeholder = r === "locked" ? "Wait 15 min" : "Wrong code";
 }
 
 // ---------------------------------------------------------------- asking
 
-// The answer appears right under the box the question came from (top search bar or the agent card).
-function placeAnswer(from) {
-  const card = $("answerCard");
-  if (from === "top") document.querySelector(".topbar").after(card);
-  else $("matching").after(card);
-}
-
-async function ask(question, from = "agent") {
+async function ask(question) {
   if (!question || question.trim().length < 3) return;
-  if ($("pass").style.display !== "none" && $("pass").value.trim()) await tryPasscode();
-  if (from === "agent") $("q").value = question;
+  easeTo($("ask"));
+  if ($("passChip").style.display !== "none" && $("pass").value.trim()) await tryPasscode();
+  $("q").value = question; growQ();
   $("askBtn").disabled = true;
-  placeAnswer(from);
   $("answerCard").classList.add("show");
   $("result").innerHTML = '<div class="empty"><span class="spinner"></span>Running the analysis…</div>';
-  $("answerCard").scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, passcode }) });
     if (!res.ok) throw new Error("The server returned an error (" + res.status + ").");
-    renderAnswer(await res.json());
+    const r = await res.json();
+    if (r.answered) {  // show only the database the answer came from
+      const sim = r.source === "simulated";
+      $("dbChip").className = "chip " + (sim ? "sim" : "course");
+      $("dbText").textContent = sim ? "matchmaking.db · Simulated channels" : "matchmaking.db · Course data";
+    }
+    renderAnswer(r);
   } catch (e) {
     $("result").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
   } finally {
@@ -673,27 +721,64 @@ async function ask(question, from = "agent") {
   }
 }
 
+// The prompt box grows with the text (up to its max height).
+function growQ() { const t = $("q"); t.style.height = "54px"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; }
+
 document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
   state[seg.dataset.filter] = b.dataset.v;
   loadDashboard();
 }));
-document.querySelectorAll(".nav a").forEach((a) => a.addEventListener("click", () => {
+// "Ask agent" and the card's button glide the page down so the prompt box sits at eye level.
+function easeTo(el, ms = 800) {
+  const start = window.scrollY;
+  const target = Math.max(0, el.getBoundingClientRect().top + start - window.innerHeight * (mobile() ? 0.08 : 0.15));
+  const dist = target - start;
+  if (Math.abs(dist) < 4 || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.scrollTo({ top: target, behavior: "instant" });
+    return Promise.resolve();
+  }
+  return new Promise((done) => {
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;  // ease-in-out
+      window.scrollTo({ top: start + dist * e, behavior: "instant" });
+      k < 1 ? requestAnimationFrame(step) : done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+const openPrompt = () => easeTo($("ask")).then(() => $("q").focus({ preventScroll: true }));
+$("openAsk").onclick = openPrompt;
+$("heroGo").onclick = () => ask($("heroQ").value);
+$("heroQ").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("heroQ").value); });
+document.querySelectorAll(".nav a").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault();
   document.querySelectorAll(".nav a").forEach((x) => x.classList.toggle("on", x === a));
+  if (a.hash === "#ask") openPrompt(); else easeTo(document.body);
 }));
+$("result").addEventListener("click", (e) => {  // limits tray: open/close a row, or "Expand all" / "Collapse all"
+  const row = e.target.closest(".lim-h");
+  if (row) { row.parentElement.classList.toggle("open"); return; }
+  const b = e.target.closest(".expand"); if (!b) return;
+  const rows = [...$("result").querySelectorAll(".lim")], open = rows.some((d) => !d.classList.contains("open"));
+  rows.forEach((d) => d.classList.toggle("open", open));
+  b.textContent = open ? "Collapse all" : "Expand all";
+});
 $("askBtn").onclick = () => ask($("q").value);
-$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("q").value); });
-$("topAsk").addEventListener("keydown", (e) => { if (e.key === "Enter") ask($("topAsk").value, "top"); });
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask($("q").value); } });  // Shift+Enter = new line
+$("q").addEventListener("input", growQ);
 $("pass").addEventListener("keydown", (e) => { if (e.key === "Enter") tryPasscode(); });
-$("pass").addEventListener("input", () => { $("pass").classList.remove("bad"); $("pass").placeholder = "Passcode"; });
-document.querySelectorAll(".sugg button").forEach((b) => (b.onclick = () => ask(b.textContent)));
+$("pass").addEventListener("input", () => { $("passChip").classList.remove("bad"); $("pass").placeholder = "Passcode"; });
+document.querySelectorAll(".card-sugg button").forEach((b) => (b.onclick = () => ask(b.textContent)));
 fetch("/api/health").then((r) => r.json()).then(async (h) => {
   if (!h.passcode_required) return;
   const saved = sessionStorage.getItem("mm_pass");
   if (saved && (await verify(saved)) === "ok") return setVerified(saved);
   sessionStorage.removeItem("mm_pass");
-  $("pass").style.display = "";
+  $("passChip").style.display = "";
 });
 loadDashboard();
 // Redraw when the screen crosses the phone breakpoint (e.g. rotating a tablet), since some chart settings depend on it.
