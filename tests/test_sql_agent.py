@@ -114,6 +114,34 @@ class Loop(unittest.TestCase):
         self.assertTrue(any(w.startswith("Small sample") for w in sql_agent.run(m, "x", "q")["warnings"]))
 
 
+    def test_misleading_queries_are_sent_back(self):
+        c, given = {"couples"}, set()
+        self.assertIn("gaps", sql_agent.review("SELECT 1 FROM couples WHERE months_dating BETWEEN 6 AND 12", c, given))
+        late = "SELECT AVG(success) FROM couples WHERE husband_age >= 38 AND wife_age >= 35"
+        self.assertIn("single year", sql_agent.review(late, c, given))
+        self.assertIsNone(sql_agent.review(late, c, given))  # soft rules speak once
+        plain = "SELECT religion, AVG(success) FROM couples GROUP BY religion"
+        self.assertIn("side by side", sql_agent.review(plain, c, given))
+        self.assertIsNone(sql_agent.review(BAND, c, set()))
+        self.assertIsNone(sql_agent.review("SELECT wife_age, AVG(success) FROM couples GROUP BY wife_age", c, set()))
+
+    def test_worked_examples_run_and_pass_review(self):
+        import re
+        found = re.findall(r"(?m)^SELECT.*?(?=\n->|\n\n|\Z)", sql_agent.EXAMPLES, re.S)
+        self.assertEqual(len(found), 4)
+        for sql in found:
+            res = sql_agent.run_sql(sql)
+            self.assertGreater(len(res["rows"]), 1)
+            self.assertIsNone(sql_agent.review(sql, res["tables"], set()), sql)
+            self.assertIsNotNone(sql_agent.build_chart({}, res["rows"]))
+
+    def test_wrong_refusal_is_challenged_once(self):
+        no = ("cannot_answer", {"reason": "No."})
+        m = FakeModel(no, no)
+        self.assertFalse(sql_agent.run(m, "x", "who to recruit?", "segment")["answered"])
+        self.assertEqual(len(m.seen), 2)
+
+
 class Api(unittest.TestCase):
     def setUp(self):
         agent._cache.clear()

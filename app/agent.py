@@ -73,7 +73,7 @@ def ask_ai(question: str) -> dict | None:
         return None
     _spend()  # one question counts once, however many queries the agent needs
     try:
-        result = sql_agent.run(client, MODEL, question)
+        result = sql_agent.run(client, MODEL, question, None if blocked(question) else route(question))
     except Exception as e:  # network, quota, bad key: the prepared analyses still work
         log.warning("SQL agent failed: %s", type(e).__name__)
         return None

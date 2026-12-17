@@ -608,7 +608,7 @@ function sqlTrail(steps) {
   if (!steps.length) return "";
   const n = steps.length;
   return `<details><summary>Show the SQL (${n} ${n === 1 ? "query" : "queries"})</summary>${steps.map((s, i) =>
-    `<p class="step">${i + 1}. ${esc(s.purpose)} <span>${s.error ? "failed: " + esc(s.error) : s.rows + (s.rows === 1 ? " row" : " rows")}</span></p><pre>${esc(s.sql)}</pre>`).join("")}</details>`;
+    `<p class="step">${i + 1}. ${esc(s.purpose)} <span>${s.error ? "sent back: " + esc(s.error) : s.rows + (s.rows === 1 ? " row" : " rows")}</span></p><pre>${esc(s.sql)}</pre>`).join("")}</details>`;
 }
 
 function renderAnswer(r) {
@@ -662,7 +662,7 @@ function renderAnswer(r) {
     return;
   }
   const pct = r.chart.unit === "%", vals = r.chart.values;
-  const best = r.intent === "channel" ? Math.min(...vals) : Math.max(...vals);
+  const best = r.intent === "channel" || r.chart.best === "min" ? Math.min(...vals) : Math.max(...vals);
   const flat = mobile() && vals.length > 2;  // on phones, lay bars sideways so long labels don't collide
   const main = cardGrad(sim ? CARD.purple : CARD.blue, flat), soft = sim ? SOFT_SIM : SOFT_BLUE;
   const valueAxis = { display: false, beginAtZero: true, max: pct ? 100 : undefined };
