@@ -51,10 +51,17 @@ BAND = "husband_age <= 39 AND wife_age <= 36"
 # Worked examples: how an analyst who knows this data answers the common questions.
 EXAMPLES = f"""Who to recruit, target or attract (the couples table DOES answer this: compare in-band women with in-band men):
 SELECT 'Women aged 36 or under' AS segment, SUM(wife_age <= 36) AS members,
-       (SELECT SUM(husband_age <= 39) - SUM(wife_age <= 36) FROM couples) AS fewer_than_men
+       MAX(0, SUM(husband_age <= 39) - SUM(wife_age <= 36)) AS short_by
 FROM couples
-UNION ALL SELECT 'Men aged 39 or under', SUM(husband_age <= 39), NULL FROM couples
--> The smaller side is short, so recruit it first. Say how many fewer there are.
+UNION ALL SELECT 'Men aged 39 or under', SUM(husband_age <= 39), MAX(0, SUM(wife_age <= 36) - SUM(husband_age <= 39)) FROM couples
+-> Recruit the side with short_by above 0 first, because the other side is waiting for partners. Say how many it is short by.
+
+Which ages or couples to match:
+SELECT CASE WHEN husband_age <= 39 AND wife_age <= 36 THEN 'Both in band' WHEN husband_age <= 39 THEN 'Only husband in band'
+            WHEN wife_age <= 36 THEN 'Only wife in band' ELSE 'Neither in band' END AS pairing,
+       COUNT(*) AS n, ROUND(AVG(success) * 100, 1) AS success_rate
+FROM couples GROUP BY pairing ORDER BY success_rate DESC
+-> Both partners must be inside; one is not enough.
 
 Which channel is cheapest for in-band women (the cost of ONE in-band woman, not the cost per sign-up):
 SELECT c.channel_name, SUM(m.gender = 'F' AND m.age <= 36) AS women_in_band, COUNT(*) AS signups,
@@ -102,7 +109,8 @@ Worked examples. Copy the approach and adapt the SQL to the question:
 
 The answer text: one short paragraph of 3 plain sentences: the answer with its key number, one concrete business
 recommendation, one caveat. Use only numbers from your query results. Say 'in the age band' only together with both
-limits (husband 39 or under, wife 36 or under). If a pattern holds for one group only, say which. Never recommend
+limits (husband 39 or under, wife 36 or under). If a pattern holds for one group only, say which. Never base advice on a
+group listed under 'Small sample', and ignore gaps of a point or two. Never recommend
 targeting a group that does worse. Before you finish, reread the rows: does the advice send the CEO to the group with the better rate? This data shows association, never cause. If you used a sim_ table, start with
 'In the simulated data'; never call the couples table simulated.
 
@@ -190,7 +198,7 @@ def run_sql(sql: str) -> dict:
     return {"rows": rows[:MAX_ROWS], "truncated": len(rows) > MAX_ROWS, "tables": tables}
 
 
-def review(sql: str, tables: set[str], given: set[str]) -> str | None:
+def review(sql: str, tables: set[str], given: set[str], n_rows: int = 0) -> str | None:
     """Advice for a query that runs but would mislead. `given` remembers advice, so a soft rule speaks once."""
     q = " ".join(sql.lower().split())
     if re.search(r"(months_dating|income_m)\s+between\b", q):
@@ -203,6 +211,8 @@ def review(sql: str, tables: set[str], given: set[str]) -> str | None:
         given.add(name)
         return text
 
+    if n_rows > 20:
+        return once("rows", f"That returned {n_rows} or more rows, too many for the CEO. Group them into at most about 15.")
     if re.search(r"\blimit 1$", q.rstrip("; ")):
         return once("limit", "Return every group instead of LIMIT 1, so the CEO can compare.")
     if tables & COURSE_TABLES and "success" in q:
@@ -260,6 +270,21 @@ def ungrounded(answer: str, question: str, results: list[dict]) -> list[str]:
         if not any(abs(k - n) <= 0.5 * 10 ** -places + 1e-9 for k in known):
             bad.append(raw)
     return bad
+
+
+def unsound(answer: str, result: dict) -> str | None:
+    """Conclusions that leave out something the table shows."""
+    if not result["tables"] & COURSE_TABLES:
+        return None
+    if re.search(r"\bband\b", answer, re.I) and not (re.search(r"\b39\b", answer) and re.search(r"\b36\b", answer)):
+        return "The CEO does not know the term 'band'. Say it once with both limits: husband 39 or under and wife 36 or under."
+    rows = result["rows"]
+    outside = [r["outside_rate"] for r in rows if r.get("outside_rate") is not None]
+    if len(rows) > 1 and "in_band_rate" in rows[0] and outside and not any(outside) \
+            and not re.search(r"\bonly\b|\boutside\b", answer, re.I):
+        return ("outside_rate is 0% in every row, so this pattern holds only when the husband is 39 or under and the wife is "
+                "36 or under. Say that, and limit the recommendation to those couples.")
+    return None
 
 
 def build_chart(args: dict, rows: list[dict]) -> dict | None:
@@ -358,13 +383,13 @@ def run(client, model: str, question: str, topic: str | None = None) -> dict | N
             steps.append(step)
             try:
                 res = run_sql(sql)
-                advice = review(sql, res["tables"], given)
+                advice = review(sql, res["tables"], given, len(res["rows"]))
                 if advice:
                     raise SqlError(advice)
                 step["rows"] = len(res["rows"])
                 if res["rows"]:
                     results.append(res)
-                reply = {"rows": res["rows"], "truncated": res["truncated"]}
+                reply = {"rows": res["rows"], "truncated": res["truncated"], "limits": limits(res)}
                 if not res["rows"]:
                     reply["note"] = "No rows matched. Check the filter values."
             except SqlError as e:
@@ -382,6 +407,8 @@ def run(client, model: str, question: str, topic: str | None = None) -> dict | N
             elif bad:
                 reply = {"error": f"These numbers are in no query result: {', '.join(bad)}. "
                                   "Compute them with run_sql or leave them out."}
+            elif problem := unsound(answer, last):
+                reply = {"error": problem}
             elif simulated != ("simulated" in answer.lower()):
                 reply = {"error": "Start with 'In the simulated data'." if simulated else
                                   "The couples table is course data. Do not call it simulated."}

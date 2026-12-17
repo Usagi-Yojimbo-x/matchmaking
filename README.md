@@ -61,7 +61,7 @@ GitHub repo with the same `Dockerfile`.
 | Variable | Purpose |
 |---|---|
 | `OPENAI_API_KEY` | Your course key. Put it in Render → Environment (or your local `.env`), never in code |
-| `OPENAI_MODEL` | Default `gpt-4o-mini` |
+| `OPENAI_MODEL` | Optional. Default `gpt-4.1`, falling back to `gpt-4.1-mini` and `gpt-4o-mini` if the key has no access |
 | `APP_PASSCODE` | If set, AI-written answers need this code; others get the template answer (protects your $10) |
 | `MAX_AI_CALLS_PER_DAY` | Daily cap on questions sent to the AI agent, default 60 (each uses about 2 to 8 model calls). Resets when the container restarts |
 

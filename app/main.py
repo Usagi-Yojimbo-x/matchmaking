@@ -64,7 +64,7 @@ def index():
 @app.get("/api/health")
 def health():
     return {"ok": True, "ai_enabled": bool(os.getenv("OPENAI_API_KEY")),
-            "passcode_required": bool(PASSCODE), "model": agent.MODEL}
+            "passcode_required": bool(PASSCODE), "model": agent.MODELS[0]}
 
 
 @app.get("/api/dashboard")

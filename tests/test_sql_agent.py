@@ -83,16 +83,16 @@ class Loop(unittest.TestCase):
     def test_fixes_its_own_error_then_answers(self):
         m = FakeModel(("run_sql", {"purpose": "try", "sql": "SELECT age FROM couples"}),
                       ("run_sql", {"purpose": "band", "sql": BAND}),
-                      final("In band, 93.3% succeed (n=2,186)."))
+                      final("In band (39 and 36), 93.3% succeed (n=2,186)."))
         r = sql_agent.run(m, "x", "best ages?")
         self.assertIn("no such column", r["steps"][0]["error"])
         self.assertEqual((r["answered"], r["source"], r["chart"]["values"]), (True, "course", [93.3, 0.0]))
         self.assertTrue(any("synthetic" in w for w in r["warnings"]))
 
     def test_invented_number_is_sent_back(self):
-        m = FakeModel(("run_sql", {"purpose": "band", "sql": BAND}), final("In band, 97% succeed."), final("In band, 93% succeed."))
+        m = FakeModel(("run_sql", {"purpose": "band", "sql": BAND}), final("97% succeed."), final("93% succeed."))
         r = sql_agent.run(m, "x", "q")
-        self.assertEqual(r["answer"], "In band, 93% succeed.")
+        self.assertEqual(r["answer"], "93% succeed.")
         self.assertIn("97", m.last_tool_reply()["error"])
 
     def test_source_comes_from_the_tables_read(self):
@@ -128,12 +128,35 @@ class Loop(unittest.TestCase):
     def test_worked_examples_run_and_pass_review(self):
         import re
         found = re.findall(r"(?m)^SELECT.*?(?=\n->|\n\n|\Z)", sql_agent.EXAMPLES, re.S)
-        self.assertEqual(len(found), 4)
+        self.assertEqual(len(found), 5)
         for sql in found:
             res = sql_agent.run_sql(sql)
             self.assertGreater(len(res["rows"]), 1)
             self.assertIsNone(sql_agent.review(sql, res["tables"], set()), sql)
             self.assertIsNotNone(sql_agent.build_chart({}, res["rows"]))
+
+    def test_conclusion_must_match_the_table(self):
+        res = {"tables": {"couples"}, "rows": [{"k": "a", "in_band_rate": 80.0, "outside_rate": 0.0},
+                                                {"k": "b", "in_band_rate": 97.0, "outside_rate": 0.0}]}
+        self.assertIn("only when", sql_agent.unsound("Dating longer helps.", res))
+        self.assertIn("both limits", sql_agent.unsound("It helps only in the band.", res))
+        self.assertIsNone(sql_agent.unsound("It helps only if he is 39 or under and she is 36 or under.", res))
+
+    def test_next_model_when_no_access(self):
+        class NoAccess(Exception):
+            status_code = 404
+        used = []
+        def fake_run(_c, model, *_):
+            used.append(model)
+            if model == "big":
+                raise NoAccess
+            return {"answered": False}
+        agent._cache.clear()
+        with patch.object(agent, "MODELS", ["big", "small"]), patch.object(agent, "_client", lambda: 1), \
+                patch.object(sql_agent, "run", fake_run):
+            self.assertIsNotNone(agent.ask_ai("a"))
+            self.assertIsNotNone(agent.ask_ai("b"))
+        self.assertEqual(used, ["big", "small", "small"])
 
     def test_wrong_refusal_is_challenged_once(self):
         no = ("cannot_answer", {"reason": "No."})
@@ -152,7 +175,7 @@ class Api(unittest.TestCase):
             return self.http.post("/api/ask", json={"question": q, "passcode": code}).json()
 
     def test_passcode_gates_the_agent(self):
-        m = FakeModel(("run_sql", {"purpose": "band", "sql": BAND}), final("In band, 93.3% succeed."))
+        m = FakeModel(("run_sql", {"purpose": "band", "sql": BAND}), final("93.3% succeed."))
         self.assertEqual(self.ask("best age?", "", m)["mode"], "template")
         self.assertEqual(m.seen, [])
         self.assertEqual(self.ask("best age?", "test", m)["mode"], "ai")

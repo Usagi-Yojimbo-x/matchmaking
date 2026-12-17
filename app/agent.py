@@ -14,7 +14,8 @@ from . import sql_agent
 
 log = logging.getLogger("uvicorn.error")
 
-MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+# Tried in order: the next one is used only if the key has no access to the one before.
+MODELS = [os.environ["OPENAI_MODEL"]] if os.getenv("OPENAI_MODEL") else ["gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini"]
 DAILY_CAP = int(os.getenv("MAX_AI_CALLS_PER_DAY", "60"))
 
 # Order matters: the first group with a match wins.
@@ -72,8 +73,16 @@ def ask_ai(question: str) -> dict | None:
     if client is None:
         return None
     _spend()  # one question counts once, however many queries the agent needs
+    topic = None if blocked(question) else route(question)
     try:
-        result = sql_agent.run(client, MODEL, question, None if blocked(question) else route(question))
+        while True:
+            try:
+                result = sql_agent.run(client, MODELS[0], question, topic)
+                break
+            except Exception as e:
+                if getattr(e, "status_code", None) not in (403, 404) or len(MODELS) == 1:
+                    raise
+                log.warning("No access to %s, trying the next model", MODELS.pop(0))
     except Exception as e:  # network, quota, bad key: the prepared analyses still work
         log.warning("SQL agent failed: %s", type(e).__name__)
         return None

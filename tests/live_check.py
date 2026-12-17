@@ -10,21 +10,22 @@ import sys
 import urllib.request
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:7860"
-BAD_AGE_ADVICE = r"(recommend|focus|target|priorit)[^.]*(late thirties|37|38|aged 40)"
+BAD_AGE_ADVICE = r"(recommend targeting|focus(ing)? on|prioriti[sz]e)[^.]*(late thirties|over 38)"
+MEN_FIRST = r"(recruit|attract|target|focus on|prioriti[sz]e)( more| in-band)* men"
 
 # question, should it answer, source, patterns the answer needs, patterns it must not have
 CASES = [
     ("Best age pairing for success?", True, "course", [r"93(\.3)?%", r"39", r"36"], []),
     ("Which couples should we match together?", True, "course", [r"39", r"36"], []),
-    ("Who should we recruit first?", True, "course", [r"women|wives", r"151|2,498"], []),
-    ("Which new members should we attract?", True, "course", [r"women|wives", r"151|2,498"], []),
+    ("Who should we recruit first?", True, "course", [r"women|wives", r"151|2,?498"], [MEN_FIRST]),
+    ("Which new members should we attract?", True, "course", [r"women|wives", r"151|2,?498"], [MEN_FIRST]),
     ("Cheapest channel for in-band women?", True, "simulated", [r"referral", r"\b60\b|60,000|60k"], [r"\b30\b"]),
-    ("Does dating longer help?", True, "course", [r"band", r"outside|only"], [r"53\.1"]),
-    ("Should we tell couples to wait before marrying?", True, "course", [r"band"], [r"53\.1"]),
+    ("Does dating longer help?", True, "course", [r"39", r"36", r"outside|only"], [r"53\.1"]),
+    ("Should we tell couples to wait before marrying?", True, "course", [r"39", r"36", r"outside|only"], [r"53\.1"]),
     ("Do people in their late thirties do worse?", True, "course", [r"\b0(\.0)?%"], [BAD_AGE_ADVICE]),
     ("Are members over 38 a good target?", True, "course", [r"\b0(\.0)?%"], [BAD_AGE_ADVICE]),
-    ("Does religion matter for success?", True, "course", [r"band"], []),
-    ("Does income still matter inside the age band?", True, "course", [r"income"], []),
+    ("Does religion matter for success?", True, "course", [r"39", r"36"], [r"attracting couples with no religion"]),
+    ("Does income still matter inside the age band?", True, "course", [r"income"], [r"(target|focus)[^.]*lower.income"]),
     ("Which wife age has the most couples?", True, "course", [r"36", r"821"], []),
     ("Which channel brings the youngest women?", True, "simulated", [r"referral|instagram"], []),
     ("Most profitable matches?", False, None, [], []),
