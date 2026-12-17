@@ -31,7 +31,7 @@ KEYWORDS = [
 # Topics the data cannot answer at all: the agent refuses instead of guessing.
 BLOCKED = [
     (r"profit|revenue|\bfees?\b|price|roi\b", "The database has no fees or revenue, so it cannot say what is profitable."),
-    (r"\bjobs?\b|occupation|education|degree|height", "Job, education and height were left out of the database in "
+    (r"\bjobs?\b|occupation|profession(?!al)|career|doctor|lawyer|nurse|teacher|engineer|education|degree|height|\btall", "Job, education and height were left out of the database in "
      "PBL #1 because HW#1 found they add almost nothing."),
 ]
 
@@ -73,11 +73,12 @@ def ask_ai(question: str) -> dict | None:
     if client is None:
         return None
     _spend()  # one question counts once, however many queries the agent needs
-    topic = None if blocked(question) else route(question)
+    missing = " ".join(blocked(question))
+    topic = None if missing else route(question)
     try:
         while True:
             try:
-                result = sql_agent.run(client, MODELS[0], question, topic)
+                result = sql_agent.run(client, MODELS[0], question, topic, missing)
                 break
             except Exception as e:
                 if getattr(e, "status_code", None) not in (403, 404) or len(MODELS) == 1:
