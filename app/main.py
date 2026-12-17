@@ -2,7 +2,7 @@
 
 GET  /                -> static/index.html (the dashboard)
 GET  /api/dashboard   -> metrics and charts, filtered by religion and dating length
-POST /api/ask         -> the agent: question in, analysis + explanation out
+POST /api/ask         -> the agent: question in, SQL + result + explanation out
 POST /api/verify      -> checks the passcode (wrong guesses are rate-limited per visitor)
 
 Run locally:  uvicorn app.main:app --reload --port 7860
@@ -92,34 +92,41 @@ class Ask(BaseModel):
 def ask(body: Ask, request: Request):
     allow_ai = passcode_ok(body.passcode, request)
     limits = agent.limits_for(body.question)
-    refused = agent.blocked(body.question)
-    intent = None if refused else agent.route(body.question, allow_ai)
 
+    ai = agent.ask_ai(body.question) if allow_ai else None
+    if ai and not ai["answered"]:
+        return {"answered": False, "mode": "ai", "steps": ai["steps"],
+                "answer": ai["reason"] or "The database does not hold what this question needs.",
+                "warnings": (agent.blocked(body.question) + limits)
+                or ["This question is outside what the data can support."]}
+    if ai:
+        return {**ai, "mode": "ai", "intent": "sql_agent", "warnings": limits + ai["warnings"], "note": None}
+
+    # No passcode, no key, or the agent could not finish: use the prepared analyses.
+    refused = agent.blocked(body.question)
+    intent = None if refused else agent.route(body.question)
     if intent is None:
         return {
             "answered": False,
-            "answer": ("I can only answer questions my analyses cover: age-band matching, dating length, "
-                       "religion, income, which members to recruit, and acquisition channels (simulated)."),
-            "warnings": (refused + limits) or ["This question is outside what the data can support."],
-            "mode": "template",
+            "answer": ("Without the AI agent I can only answer questions my prepared analyses cover: age-band "
+                       "matching, dating length, religion, income, which members to recruit, and acquisition "
+                       "channels (simulated)."),
+            "warnings": (refused + limits) or ["No prepared analysis matches this question."],
+            "mode": "template", "steps": [],
         }
 
     result = ANALYSES[intent]()
-    answer, mode = agent.explain(body.question, result, allow_ai)
-    note = None
-    if mode == "template" and not allow_ai and PASSCODE:
-        note = "Enter the passcode for an AI-written explanation. The numbers are the same either way."
     return {
         "answered": True,
         "intent": intent,
         "topic": result["topic"],
         "source": result["source"],
         "title": result["title"],
-        "sql": result["sql"],
+        "steps": [{"purpose": "Prepared query", "sql": result["sql"], "rows": len(result["rows"])}],
         "rows": result["rows"],
         "chart": result["chart"],
-        "answer": answer,
-        "mode": mode,
-        "note": note,
+        "answer": result["template"],
+        "mode": "template",
+        "note": None if allow_ai or not PASSCODE else "Enter the passcode to let the AI agent write its own SQL.",
         "warnings": limits + result["warnings"],
     }

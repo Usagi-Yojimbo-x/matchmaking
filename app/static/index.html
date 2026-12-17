@@ -176,6 +176,8 @@
   details { margin-top: 14px; font-size: 13px; color: var(--ink-2); }
   summary { cursor: pointer; font-weight: 600; }
   pre { background: rgba(20, 22, 28, .04); padding: 12px; border-radius: 12px; overflow-x: auto; font-size: 12px; font-family: var(--mono); }
+  .step { margin: 12px 0 6px; font-weight: 600; color: var(--ink); }
+  .step span { font-weight: 400; color: var(--ink-2); }
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--teal); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -340,8 +342,8 @@
         </div>
         <div class="prompt-foot">
           <span class="chip course" id="dbChip" title="The database the answer comes from">▤ <span id="dbText">matchmaking.db · Course data</span></span>
-          <label class="chip lock" id="passChip" style="display:none" title="Unlocks AI-written explanations">🔒 <input id="pass" type="password" placeholder="Passcode" autocomplete="off"></label>
-          <span class="pass-hint" id="passHint" style="display:none">Unlocks AI-written explanations. The numbers stay the same.</span>
+          <label class="chip lock" id="passChip" style="display:none" title="Unlocks the AI agent">🔒 <input id="pass" type="password" placeholder="Passcode" autocomplete="off"></label>
+          <span class="pass-hint" id="passHint" style="display:none">Unlocks the AI agent, which writes its own SQL.</span>
           <span class="chip ok" id="verified" style="display:none" title="AI answers unlocked for this browser tab">✓ Verified</span>
           <button class="send" id="askBtn" aria-label="Ask">↑</button>
         </div>
@@ -601,12 +603,20 @@ async function loadDashboard() {
 
 // ---------------------------------------------------------------- agent
 
+// Every query the agent ran, in order, including the ones it had to fix.
+function sqlTrail(steps) {
+  if (!steps.length) return "";
+  const n = steps.length;
+  return `<details><summary>Show the SQL (${n} ${n === 1 ? "query" : "queries"})</summary>${steps.map((s, i) =>
+    `<p class="step">${i + 1}. ${esc(s.purpose)} <span>${s.error ? "failed: " + esc(s.error) : s.rows + (s.rows === 1 ? " row" : " rows")}</span></p><pre>${esc(s.sql)}</pre>`).join("")}</details>`;
+}
+
 function renderAnswer(r) {
   const out = $("result");
   // Each warning gets a short label; the full sentence opens under it. Simulated-data rows start open.
   const SHORT = [[/SIMULATED/, "Simulated data"], [/synthetic/i, "Synthetic data"], [/never married|who married/i, "Married couples only"],
     [/applicant pool/i, "Not the real applicant pool"], [/small sample|too few/i, "Small sample"], [/mostly reflects/i, "Mixed with the age band"],
-    [/income .*generated/i, "Income tied to age"], [/much smaller/i, "Small effect"], [/under 7 months/i, "Sharp 7-month jump"],
+    [/income .*generated/i, "Income tied to age"], [/much smaller/i, "Small effect"], [/under 7 months/i, "Sharp 7-month jump"], [/sample size not shown/i, "Sample size not shown"],
     [/fees or revenue/i, "No fee or revenue data"], [/job, education/i, "Not in the database"], [/no date or definition/i, "Lasting marriage not tracked"],
     [/not cause|too sharp|associations only/i, "Association, not cause"]];
   const short = (w) => (SHORT.find(([re]) => re.test(w)) || [, w.split(/[.:(]/)[0].slice(0, 40)])[1];
@@ -617,7 +627,7 @@ function renderAnswer(r) {
   };
   out.classList.toggle("refused", !r.answered);
   if (!r.answered) {
-    out.innerHTML = `<div class="left"><div class="tags"><span class="tag tpl">Not supported</span></div><h3>The data cannot answer this</h3><p class="answer">${esc(r.answer)}</p>${tray(r.warnings, true)}</div>`;
+    out.innerHTML = `<div class="left"><div class="tags"><span class="tag tpl">Not supported</span></div><h3>The data cannot answer this</h3><p class="answer">${esc(r.answer)}</p>${tray(r.warnings, true)}${sqlTrail(r.steps)}</div>`;
     return;
   }
   const sim = r.source === "simulated";
@@ -628,16 +638,17 @@ function renderAnswer(r) {
     `<tr>${cols.map((c) => `<td class="${typeof row[c] === "number" ? "n" : ""}">${cell(row[c], c)}</td>`).join("")}</tr>`).join("")}</table>`;
   out.innerHTML = `
     <div class="left">
-      <div class="tags"><span class="tag ${sim ? "sim" : "course"}">${sim ? "Simulated data" : "Course data"}</span><span class="tag ${r.mode === "ai" ? "ai" : "tpl"}">${r.mode === "ai" ? "AI explanation" : "Template explanation"}</span><span class="tag tpl">${esc(r.topic)}</span></div>
+      <div class="tags"><span class="tag ${sim ? "sim" : "course"}">${sim ? "Simulated data" : "Course data"}</span><span class="tag ${r.mode === "ai" ? "ai" : "tpl"}">${r.mode === "ai" ? "AI-written SQL" : "Prepared query"}</span><span class="tag tpl">${esc(r.topic)}</span></div>
       <h3>${esc(r.title)}</h3>
       <p class="answer">${esc(r.answer)}</p>
       ${tray(r.warnings)}
     </div>
     <div class="right">
-      <div class="chartbox"><canvas id="cAnswer"></canvas></div>
+      ${r.chart ? '<div class="chartbox"><canvas id="cAnswer"></canvas></div>' : ""}
       ${table}
-      <details><summary>Show the SQL that produced this</summary><pre>${esc(r.sql)}</pre></details>
+      ${sqlTrail(r.steps)}
     </div>`;
+  if (!r.chart) return;
   if (r.chart.type === "line") {
     const opts = lineOptions(r.chart.x_label);
     draw("cAnswer", {
@@ -663,7 +674,7 @@ function renderAnswer(r) {
     options: {
       indexAxis: flat ? "y" : "x",
       maintainAspectRatio: false, layout: { padding: flat ? { right: 48 } : { top: 22 } },
-      plugins: { legend: { display: false }, tooltip: { enabled: false }, valueLabels: { suffix: pct ? "%" : r.chart.unit === "thousand won" ? "k" : "" } },
+      plugins: { legend: { display: false }, tooltip: { enabled: false }, valueLabels: { suffix: pct ? "%" : ["thousand won", "k won"].includes(r.chart.unit) ? "k" : "" } },
       scales: flat ? { x: valueAxis, y: labelAxis } : { y: valueAxis, x: labelAxis },
     },
     plugins: [valueLabels],
@@ -703,14 +714,14 @@ async function ask(question) {
   $("q").value = question; growQ();
   $("askBtn").disabled = true;
   $("answerCard").classList.add("show");
-  $("result").innerHTML = '<div class="empty"><span class="spinner"></span>Running the analysis…</div>';
+  $("result").innerHTML = '<div class="empty"><span class="spinner"></span>Querying the data…</div>';
   try {
     const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, passcode }) });
     if (!res.ok) throw new Error("The server returned an error (" + res.status + ").");
     const r = await res.json();
-    if (r.answered) {  // show only the database the answer came from
-      const sim = r.source === "simulated";
+    {  // show only the database the answer came from (a refused question resets it to the default)
+      const sim = r.answered && r.source === "simulated";
       $("dbChip").className = "chip " + (sim ? "sim" : "course");
       $("dbText").textContent = sim ? "matchmaking.db · Simulated channels" : "matchmaking.db · Course data";
     }

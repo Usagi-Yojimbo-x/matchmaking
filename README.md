@@ -4,7 +4,7 @@
 
 A small decision-support tool for a matchmaking firm's management. It has a
 dashboard with metrics, charts and filters, and an agent that answers questions
-in plain English by running prepared SQL analyses on the data. Works on desktop
+in plain English by writing and running its own SQL on the data. Works on desktop
 and phone screens.
 
 ## What's inside
@@ -12,8 +12,10 @@ and phone screens.
 | File | What it does |
 |---|---|
 | `build_db.py` | Loads `data/Marriage_Data.xlsx` into SQLite (`couples`) and adds the **simulated** `sim_channels` and `sim_members` tables from the PBL #1 design |
-| `app/analyses.py` | The SQL analyses, plus warnings worked out in code (synthetic data, selection bias, small samples, correlation) |
-| `app/agent.py` | Matches a question to an analysis and asks the OpenAI model to explain only those numbers. Falls back to a fixed template when no key is set |
+| `app/analyses.py` | The dashboard's SQL and the prepared analyses, plus warnings worked out in code (synthetic data, selection bias, small samples, correlation) |
+| `app/sql_agent.py` | The SQL agent. The model writes a query, reads the rows or the error, and repeats until it can answer. Code enforces read-only access, time and row limits, the course/simulated label, and that every number in the answer came from a query |
+| `app/agent.py` | Runs the SQL agent when there is a key and passcode. Otherwise matches the question to a prepared analysis and shows its fixed text |
+| `tests/` | Safety and loop tests with a stand-in model: `python -m unittest discover tests` (needs `httpx`) |
 | `app/main.py` | FastAPI server: `/`, `/api/dashboard`, `/api/ask`, `/api/health` |
 | `app/static/index.html` | The dashboard page (Chart.js), with a phone layout below 700 px |
 | `Dockerfile` | Recipe for building the app image (explained below) |
@@ -61,7 +63,7 @@ GitHub repo with the same `Dockerfile`.
 | `OPENAI_API_KEY` | Your course key. Put it in Render → Environment (or your local `.env`), never in code |
 | `OPENAI_MODEL` | Default `gpt-4o-mini` |
 | `APP_PASSCODE` | If set, AI-written answers need this code; others get the template answer (protects your $10) |
-| `MAX_AI_CALLS_PER_DAY` | Daily cap on model calls, default 60. Resets when the container restarts |
+| `MAX_AI_CALLS_PER_DAY` | Daily cap on questions sent to the AI agent, default 60 (each uses about 2 to 7 model calls). Resets when the container restarts |
 
 ## Docker in 5 ideas
 1. **Image vs container.** The `Dockerfile` is a recipe. `docker build` turns it into an *image* (a frozen snapshot of Linux, Python, the libraries and the app). `docker run` starts a *container*, a running copy of that image. Deleting a container (`docker rm`) throws away anything written inside it, so the database is baked into the image instead.
